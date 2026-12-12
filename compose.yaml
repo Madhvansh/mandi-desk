@@ -1,0 +1,32 @@
+# docker compose up --build    then open http://localhost:8080
+services:
+  mcp:                      # the MCP server: read-only data, no internet, no published port
+    build: .
+    image: mandi-desk:local
+    command: ["python", "-m", "mandi_desk.server", "--http", "--host", "0.0.0.0", "--port", "8000",
+              "--allowed-hosts", "mcp:*,localhost:*,127.0.0.1:*"]
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  chat:                     # the chat service and the page; calls the MCP server over Streamable HTTP
+    image: mandi-desk:local
+    command: ["python", "-m", "mandi_desk.app"]
+    environment:
+      HOST: 0.0.0.0
+      PORT: "8080"
+      MCP_URL: http://mcp:8000/mcp
+    env_file:
+      - path: .env
+        required: false
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      mcp:
+        condition: service_healthy
+    networks: [internal, outside]
+networks:
+  internal:
+    internal: true
+  outside: {}

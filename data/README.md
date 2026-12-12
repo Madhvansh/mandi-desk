@@ -79,5 +79,5 @@ Columns: `alias, canonical, kind`, where `kind` is commodity, variety or market.
 
 ## Licences and attribution
 
-- `prices.csv`: data.gov.in, GODL-India. Source: Agmarknet, Directorate of Marketing and Inspection, Government of India.
-- Coordinates in `markets.csv`, and `distances.csv`: © OpenStreetMap contributors, available under the Open Database License (ODbL) 1.0. Distances were computed with OSRM.
+- `prices.csv`: data.gov.in, Government Open Data License – India (GODL-India, https://data.gov.in/government-open-data-license-india). Source: Agmarknet, Directorate of Marketing and Inspection, Government of India.
+- Coordinates in `markets.csv`, and `distances.csv`: © OpenStreetMap contributors, available under the Open Database License (ODbL) 1.0 (https://opendatacommons.org/licenses/odbl/1-0/). Distances were computed with OSRM (http://project-osrm.org/) on OpenStreetMap data; `distances.csv` is a derived database under the same licence.

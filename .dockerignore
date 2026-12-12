@@ -1,0 +1,10 @@
+.venv
+.cache
+.git
+.env
+traces
+**/__pycache__
+checker
+ui-proposal
+eval
+data/raw

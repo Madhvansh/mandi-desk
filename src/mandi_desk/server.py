@@ -244,10 +244,18 @@ def main() -> None:
     ap.add_argument("--http", action="store_true")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8000)
+    ap.add_argument("--allowed-hosts", default="", help="Host headers to accept, e.g. mcp:*,localhost:* (docker)")
     args = ap.parse_args()
     store()                                    # build the database before the first request
     if args.http:
-        srv.run("streamable-http", host=args.host, port=args.port, json_response=True, stateless_http=True)
+        security = None
+        if args.allowed_hosts:
+            from mcp.server.transport_security import TransportSecuritySettings
+            hosts = [h.strip() for h in args.allowed_hosts.split(",") if h.strip()]
+            security = TransportSecuritySettings(enable_dns_rebinding_protection=True, allowed_hosts=hosts,
+                                                 allowed_origins=[f"http://{h}" for h in hosts])
+        srv.run("streamable-http", host=args.host, port=args.port, json_response=True, stateless_http=True,
+                transport_security=security)
     else:
         srv.run("stdio")
 
