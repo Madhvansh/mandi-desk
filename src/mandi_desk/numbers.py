@@ -128,7 +128,7 @@ def _clause_start(text: str, pos: int, commas: bool) -> int:
 
 
 def fmt_value(f: dict) -> str:
-    from .rule import rs
+    from .fmt import rs
     v, u = f.get("value"), f.get("unit")
     if u == "rs":
         return rs(v)

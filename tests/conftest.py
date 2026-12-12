@@ -35,3 +35,10 @@ def make_store(tmp, prices, km, extra_markets=()):
         f.write("alias,canonical,kind\nkanda,Onion,commodity\n")
     (tmp / "README.md").write_text("fixture", encoding="utf-8")
     return Store(tmp, tmp / ".cache")
+
+
+@pytest.fixture(scope="module")
+def monkeypatch_module():
+    mp = pytest.MonkeyPatch()
+    yield mp
+    mp.undo()

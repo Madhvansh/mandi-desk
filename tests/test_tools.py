@@ -53,3 +53,21 @@ def test_tomato_from_lasalgaon_refuses_to_move_home(real):
 def test_compare_tomato_november(real):
     items = compare_prices(real, {"commodity": "Tomato", "date_from": "2026-11-01", "date_to": "2026-11-30", "limit": 3})["answer"]["items"]
     assert items[0]["group"] == "Panvel" and items[0]["value"] == 2250
+
+
+def test_origin_without_coordinates_names_the_covered_districts(real):
+    from mandi_desk import rule
+    r = rule.plan_trucks(real, {"commodity": "Onion", "origin": "Akola", "quantity_qtl": 100})
+    assert r["answer"] is None and "no mandi in Akola district has road distances" in r["reason"]
+    assert "Nashik" in r["reason"]
+
+
+def test_town_name_reads_as_its_apmc_and_says_so(real):
+    from mandi_desk import tools as t
+    r = t.get_prices(real, {"commodity": "Onion", "market": "Deola", "date": "2026-12-10"})
+    notes = [a for a in r["assumptions"] if a["about"] == "mandi name"]
+    assert r["resolved"]["market"] == "Deola -> Devala" and "Deola (Shri Rameshwar, private)" in notes[0]["other"]
+
+
+def test_mandi_under_two_district_names_takes_its_latest(real):
+    assert real.mandis["Kalyan"]["district"] == "Thane"      # Agmarknet listed Kalyan APMC under Palghar to 1 Sep

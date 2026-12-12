@@ -6,6 +6,8 @@ Run:  python -m mandi_desk.server            (stdio, for Claude Desktop or MCP I
 from __future__ import annotations
 
 import argparse
+import csv
+import io
 import json
 from typing import Annotated, Literal, Optional
 
@@ -13,14 +15,17 @@ from mcp.server import MCPServer
 from mcp.types import CallToolResult, TextContent, ToolAnnotations
 from pydantic import Field
 
-from . import rule, tools
+from . import rule, sheets, tools
 from .db import store
 
 RO = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
-INSTRUCTIONS = (
-    "Agmarknet daily mandi prices for Maharashtra onion, tomato and potato, 1 Jun to 11 Dec 2026, in rupees per "
-    "quintal. Every result lists facts with ids; cite them. Call dataset_info before saying the data cannot answer."
-)
+INSTRUCTIONS = """Data: Agmarknet daily mandi prices for Maharashtra onion, tomato and potato, 1 Jun to 11 Dec 2026, in rupees per quintal (100 kg), with road distances between the mandis around Nashik. "Today" means 11 Dec 2026, the last date in the data; "tomorrow" means the next trading day.
+
+Every result lists facts with ids. Use only those facts for numbers.
+- "Where should my trucks go" is plan_trucks. Pass the manager's rules as its arguments ("at most one truck per mandi" is max_trucks_per_mandi=1). When the result has a track record, say honestly how the rule did.
+- A transporter's quote is check_trip_quote: a price for the whole trip is trip_cost_rs, a price per quintal is trip_cost_rs_per_qtl. Never convert a per-km rate yourself.
+- Call dataset_info before saying the data cannot answer something. Never forecast prices.
+- If a result has answer null, explain its reason in plain words and suggest what can be asked instead."""
 srv = MCPServer("mandi-desk", instructions=INSTRUCTIONS)
 
 MODEL_ANSWER_KEYS = {
@@ -58,11 +63,41 @@ def model_view(tool: str, env: dict) -> dict:
     return view
 
 
-def result(tool: str, env: dict) -> CallToolResult:
+HEADLINE = {  # numbers a follow-up compares across calls ("gain changed by ..."); the chat service reads these keys
+    "plan_trucks": [["plan_total_rs", "plan total", "rs"], ["gain_rs", "gain over selling everything at home", "rs"]],
+    "check_trip_quote": [["wins", "days the trip wins", "days"], ["break_even_quote_rs", "break-even quote", "rs"]],
+}
+
+
+def agreement(tool: str, args: dict, env: dict) -> dict:
+    """N-version check (SPEC 19.1): an independent implementation recomputes the answer, when it is installed."""
+    try:
+        from .agree import compare
+    except ImportError:
+        return {"status": "unavailable"}
+    try:
+        return compare(tool, args, env)
+    except Exception as e:                       # the check must never take the answer down
+        return {"status": "error", "detail": f"{type(e).__name__}: {e}"[:200]}
+
+
+def result(tool: str, env: dict, args: dict | None = None) -> CallToolResult:
     env = dict(env)
     env["resources"] = [f"mandi://prices/{ln}" for ln in (env.get("lines_used") or [])[:200]]
+    if env.get("answer") is not None:
+        env["headline"] = HEADLINE.get(tool, [])
+        env["workbook"] = sheets.spec(tool, env)
+        env["agreement"] = agreement(tool, args or {}, env)
     return CallToolResult(content=[TextContent(type="text", text=json.dumps(model_view(tool, env), ensure_ascii=False))],
                           structured_content=json.loads(json.dumps(env, default=str)))
+
+
+def _csv(rows) -> str:
+    out = io.StringIO()
+    w = csv.writer(out, lineterminator="\n")
+    for r in rows:
+        w.writerow(["" if v is None else v for v in r])
+    return out.getvalue().rstrip("\n")
 
 
 Date = Annotated[Optional[str], Field(description="YYYY-MM-DD")]
@@ -90,7 +125,7 @@ def get_prices(
     one mandi, on one date or a date range of up to two months. Each grade is its own row, as published."""
     a = {k: v for k, v in dict(commodity=commodity, market=market, date=date, date_from=date_from, date_to=date_to,
                                 variety=variety, strict_variety=strict_variety).items() if v is not None}
-    return result("get_prices", tools.get_prices(store(), a))
+    return result("get_prices", tools.get_prices(store(), a), a)
 
 
 @srv.tool(annotations=RO)
@@ -108,7 +143,7 @@ def compare_prices(
     for tomato in November? Uses each mandi's daily price (the median of that day's rows)."""
     a = {k: v for k, v in dict(commodity=commodity, date_from=date_from, date_to=date_to, group_by=group_by,
                                 variety=variety, stat=stat, limit=limit, district=district).items() if v is not None}
-    return result("compare_prices", tools.compare_prices(store(), a))
+    return result("compare_prices", tools.compare_prices(store(), a), a)
 
 
 @srv.tool(annotations=RO)
@@ -142,7 +177,7 @@ def plan_trucks(
                                 commission_pct=commission_pct, commission_paid_by_seller=commission_paid_by_seller,
                                 handling_rs_per_qtl=handling_rs_per_qtl, estimator=estimator, days=days,
                                 min_reporting_days=min_reporting_days, as_of=as_of).items() if v is not None}
-    return result("plan_trucks", rule.plan_trucks(store(), a))
+    return result("plan_trucks", rule.plan_trucks(store(), a), a)
 
 
 @srv.tool(annotations=RO)
@@ -168,7 +203,7 @@ def check_trip_quote(
                                 date_from=date_from, date_to=date_to, variety=variety, strict_variety=strict_variety,
                                 min_winning_days=min_winning_days,
                                 require_break_even_total=require_break_even_total).items() if v is not None}
-    return result("check_trip_quote", rule.check_trip_quote(store(), a))
+    return result("check_trip_quote", rule.check_trip_quote(store(), a), a)
 
 
 @srv.resource("mandi://prices/{line}", name="price_row", mime_type="text/csv",
@@ -180,7 +215,22 @@ def price_row(line: str) -> str:
     r = s.q("SELECT * FROM prices WHERE line = ?", [n])
     if not r:
         return f"no line {n} in prices.csv"
-    return hdr + "\n" + ",".join("" if v is None else str(v) for v in r[0])
+    return _csv([hdr.split(","), r[0]])
+
+
+@srv.resource("mandi://rows/{+lines}", name="price_rows", mime_type="text/csv",
+              description="Several rows of data/prices.csv by line number, comma-separated (at most 2000)")
+def price_rows(lines: str) -> str:
+    want = sorted({int(x) for x in lines.split(",") if x.strip().isdigit()})[:2000]
+    hdr = "line,state,district,market,commodity,variety,grade,arrival_date,min_price,max_price,modal_price"
+    rows = store().q("SELECT * FROM prices WHERE list_contains(?, line) ORDER BY line", [want]) if want else []
+    return _csv([hdr.split(",")] + rows)
+
+
+@srv.resource("mandi://dataset/names", name="mandi_names", mime_type="application/json",
+              description="Every name a mandi goes by in the data (lower-cased) mapped to the mandi")
+def mandi_names() -> str:
+    return json.dumps(tools.name_map(store()), ensure_ascii=False)
 
 
 @srv.resource("mandi://dataset/readme", name="dataset_readme", mime_type="text/markdown",

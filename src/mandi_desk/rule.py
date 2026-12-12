@@ -12,10 +12,10 @@ import statistics as st
 from typing import Optional
 
 from . import solver
-from .db import Store
+from .fmt import EPS, num, rs  # noqa: F401  (re-exported)
+from .db import Store, norm
 
 DEFAULT_COMMISSION = {"Onion": 4.0, "Tomato": 6.0, "Potato": 6.0}
-EPS = 1e-6
 
 ESTIMATE_SQL = """WITH cal AS (
   SELECT CAST(unnest(generate_series(CAST(? AS DATE), CAST(? AS DATE), INTERVAL 1 DAY)) AS DATE) AS t),
@@ -33,33 +33,6 @@ FROM g
 WINDOW w AS (PARTITION BY mandi ORDER BY t
              RANGE BETWEEN INTERVAL {days} DAYS PRECEDING AND INTERVAL 1 DAY PRECEDING)
 ORDER BY mandi, t"""
-
-
-def num(x):
-    if x is None:
-        return None
-    if isinstance(x, (int,)) and not isinstance(x, bool):
-        return x
-    r = round(float(x), 2)
-    return int(round(r)) if abs(r - round(r)) < EPS else r
-
-
-def rs(x) -> str:
-    """Indian grouping: 350964 -> 3,50,964."""
-    neg = x < 0
-    v = num(abs(x))
-    s = f"{v}" if isinstance(v, int) else f"{v:.2f}"
-    whole, _, frac = s.partition(".")
-    if len(whole) > 3:
-        head, tail = whole[:-3], whole[-3:]
-        parts = []
-        while len(head) > 2:
-            parts.insert(0, head[-2:])
-            head = head[:-2]
-        if head:
-            parts.insert(0, head)
-        whole = ",".join(parts + [tail])
-    return ("−" if neg else "") + "₹" + whole + (("." + frac) if frac else "")
 
 
 def dfmt(d: dt.date) -> str:
@@ -121,13 +94,20 @@ class Ctx:
                 return self.fail(f"'{self.a[key]}' could be " + " or ".join(r.options) + ": which one?")
             return self.fail(f"no mandi called '{self.a[key]}' in the data")
         if need_coords and self.s.mandis[r.value]["lat"] is None:
-            near = [m for m, v in self.s.mandis.items()
-                    if v["lat"] is not None and v["district"] == self.s.mandis[r.value]["district"]][:5]
+            dist = self.s.mandis[r.value]["district"]
+            near = sorted(m for m, v in self.s.mandis.items() if v["lat"] is not None and v["district"] == dist)[:5]
+            covered = sorted({v["district"] for v in self.s.mandis.values() if v["lat"] is not None and v["district"]})
+            tail = (f"mandis with distances in {dist}: " + ", ".join(near)) if near else (
+                f"no mandi in {dist} district has road distances; the planner covers mandis in " + ", ".join(covered))
             return self.fail(f"{r.value} has no road distances in this dataset, so it cannot be an origin or a "
-                             f"destination; mandis with distances in {self.s.mandis[r.value]['district']}: "
-                             + ", ".join(near))
+                             f"destination; " + tail)
         if r.how != "exact":
             self.resolved[key] = f"{self.a[key]} -> {r.value}"
+            q = norm(str(self.a[key]))
+            others = sorted(m for m in self.s.mandis if m != r.value and norm(m).split(" (")[0] == q)
+            if others:
+                self.assumptions.append({"about": "mandi name", "chose": f"'{self.a[key]}' read as {r.value}",
+                                         "other": ", ".join(others) + " is a different yard; name it to use it"})
         setattr(self, key, r.value)
         return self
 
@@ -486,6 +466,10 @@ def plan_trucks(s: Store, a: dict) -> dict:
                 + f"{origin} takes any number. Mandis within {num(max_km)} km that reported on at least {min_days} of the "
                   f"{days} days to {dfmt(as_of)}.")
     lines_used = sorted({ln for m in cands for dd, val in ser.get(m, {}).items() if w_from <= dd <= w_to for ln in val[1]})
+    def latest_of(m):
+        ld = est[(m, t_plan)]["latest_date"]
+        return (ld.isoformat() if ld else None), (ser[m][ld][1] if ld and ld in ser.get(m, {}) else [])
+
     answer = {"plan": [{"mandi": t["mandi"], "qtl": t["qtl"]} for t in trucks], "trucks": trucks,
               "plan_total_rs": num(best.total), "home_total_rs": num(home_total), "gain_rs": num(best.total - home_total),
               "cap_cost_rs": num(cap_cost) if cap is not None else None,
@@ -493,7 +477,8 @@ def plan_trucks(s: Store, a: dict) -> dict:
               "next_best": nb, "close_calls": close, "runner_up": runner,
               "track_record": tr, "plan_replay": fp,
               "candidates": [{"mandi": m, "road_km": num(km[m]), "expected_price": num(exp[m]),
-                              "net_per_qtl": num(p[m])} for m in cands]}
+                              "net_per_qtl": num(p[m]), "latest_date": latest_of(m)[0],
+                              "latest_lines": latest_of(m)[1]} for m in cands]}
     return {
         "answer": answer, "facts": f.items, "rule": rule_txt, "assumptions": x.assumptions,
         "inputs": {**inputs, "commodity": c, "variety": v, "origin": origin, "as_of": as_of.isoformat(),

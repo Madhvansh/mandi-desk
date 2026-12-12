@@ -161,8 +161,10 @@ class Store:
         self.first_date, self.last_date = r
         self.mandis = {}
         for mandi, district, town, lat, lon, src in self.q(
-                "SELECT mandi, any_value(district), any_value(town), any_value(lat), any_value(lon), "
-                "any_value(coord_source) FROM markets GROUP BY mandi"):
+                "SELECT m.mandi, arg_max(m.district, coalesce(p.last_d, DATE '1900-01-01')), any_value(m.town), "
+                "any_value(m.lat), any_value(m.lon), any_value(m.coord_source) FROM markets m LEFT JOIN "
+                "(SELECT market, max(arrival_date) AS last_d FROM prices GROUP BY market) p USING (market) "
+                "GROUP BY m.mandi"):  # a mandi listed under two districts takes the one of its latest rows
             self.mandis[mandi] = {"district": district, "town": town, "lat": lat, "lon": lon, "coord_source": src}
         self.markets = dict(self.q("SELECT market, mandi FROM markets"))
         self.km = {(a, b): k for a, b, k in self.q("SELECT from_mandi, to_mandi, road_km FROM distances")}

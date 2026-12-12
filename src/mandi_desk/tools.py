@@ -35,7 +35,7 @@ def dataset_info(s: Store, a: dict | None = None) -> dict:
                                    "FROM rows GROUP BY 1, 2 ORDER BY 1, 5 DESC"):
         comm.append({"commodity": c, "variety": v, "first": d0.isoformat(), "last": d1.isoformat(), "rows": n,
                      "mandis": nm})
-    districts = [d for (d,) in s.q("SELECT DISTINCT district FROM markets ORDER BY 1")]
+    districts = sorted({v["district"] for v in s.mandis.values() if v["district"]})
     answer = {
         "commodities": comm, "districts": districts, "today": s.last_date.isoformat(),
         "units": "prices are rupees per quintal (100 kg)",
@@ -210,3 +210,19 @@ def compare_prices(s: Store, a: dict) -> dict:
             "assumptions": x.assumptions, "inputs": {**inputs, "variety": x.v}, "resolved": x.resolved,
             "coverage": f"{dfmt(d_from)} to {dfmt(d_to)}", "excluded": [], "rows_used": len(lines_used),
             "lines_used": lines_used}
+
+
+def name_map(s: Store) -> dict:
+    """Every way the data names a mandi (yard names, raw Agmarknet market names, aliases incl. Devanagari),
+    lower-cased, mapped to the mandi. The chat service reads this as a resource for its entity check."""
+    names: dict = {}
+    for m in s.mandis:
+        names[m.casefold()] = m
+    for m in s.mandis:
+        base = m.split(" (")[0].strip().casefold()
+        names.setdefault(base, m)
+    for mk, m in s.markets.items():
+        names.setdefault(mk.casefold(), m)
+    for a, c in s.aliases.get("market", {}).items():
+        names.setdefault(a, c if c in s.mandis else s.markets.get(c, c))
+    return names

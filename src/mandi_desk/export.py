@@ -1,130 +1,103 @@
-"""Excel download with live formulas: the receipt as a spreadsheet the manager can audit and edit.
+"""Excel download: the receipt as a spreadsheet whose formulas point at the source rows.
 
-Sheet "Rows" holds the exact CSV rows used, with their line numbers. The calculation sheets refer to
-those cells, so changing a cost on the "Inputs" sheet recomputes the plan in the spreadsheet itself.
+Generic on purpose: the MCP server describes the sheets (env["workbook"], see sheets.py) and the rows come
+from the server's mandi://rows resource. This module only writes cells; it computes nothing.
 """
 from __future__ import annotations
 
+import csv
 import io
-from collections import defaultdict
+import re
 
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill
 from openpyxl.utils import get_column_letter
 
-from .db import Store
-
 BOLD = Font(bold=True)
 INPUT = PatternFill("solid", fgColor="FFF4CC")
+ROW_REF = re.compile(r"\{\{row:(\d+)\}\}")
+IN_REF = re.compile(r"\{\{in:(\w+)\}\}")
+FOOT_REF = re.compile(r"\{foot(\d+)\}")
 
 
-def _rows_sheet(wb: Workbook, s: Store, lines: list[int]):
-    ws = wb.active
-    ws.title = "Rows"
-    hdr = ["line", "date", "market", "mandi", "commodity", "variety", "grade", "min_price", "max_price", "modal_price"]
-    ws.append(hdr)
-    for c in ws[1]:
-        c.font = BOLD
-    where = {}
-    if lines:
-        got = s.q("SELECT p.line, p.arrival_date, p.market, m.mandi, p.commodity, p.variety, p.grade, p.min_price, "
-                  "p.max_price, p.modal_price FROM prices p JOIN (SELECT DISTINCT market, mandi FROM markets) m "
-                  "USING (market) WHERE list_contains(?, p.line) ORDER BY p.line", [sorted(set(lines))])
-        for r in got:
-            ws.append([r[0], r[1].isoformat(), *r[2:]])
-            where[r[0]] = ws.max_row
-    ws.freeze_panes = "A2"
-    return where
+def lines_needed(env: dict) -> list[int]:
+    out = set(env.get("lines_used") or [])
+    for f in env.get("facts") or []:
+        out.update(f.get("lines") or [])
+    for sh in (env.get("workbook") or {}).get("sheets", []):
+        for row in sh.get("body", []) + sh.get("footer", []):
+            for cell in row:
+                if isinstance(cell, str):
+                    out.update(int(x) for x in ROW_REF.findall(cell))
+    return sorted(out)
 
 
-def _modal_ref(where: dict, lines: list[int]) -> str:
-    cells = [f"Rows!J{where[ln]}" for ln in lines if ln in where]
-    if not cells:
-        return "NA()"
-    return cells[0] if len(cells) == 1 else f"MEDIAN({','.join(cells)})"
+def _num(x: str):
+    try:
+        v = float(x)
+        return int(v) if v.is_integer() else v
+    except ValueError:
+        return x
 
 
-def workbook_for(tool: str, env: dict, s: Store) -> bytes:
+def render(env: dict, rows_csv: str) -> bytes:
     wb = Workbook()
-    lines = env.get("lines_used") or []
-    if tool == "plan_trucks":
-        for t in env["answer"]["trucks"]:
-            lines = lines + (next((f["lines"] for f in env["facts"] if f["id"] == t["fact_expected"]), []) or [])
-    where = _rows_sheet(wb, s, lines)
-    inp = env.get("inputs", {})
-    if tool == "plan_trucks" and env.get("answer"):
-        wi = wb.create_sheet("Inputs")
-        params = [("Truck cost per km (₹)", inp.get("truck_cost_rs_per_km", 80)),
-                  ("Handling per quintal (₹)", inp.get("handling_rs_per_qtl", 7)),
-                  ("Commission paid by seller (1 = yes)", 1 if inp.get("commission_paid_by_seller") else 0),
-                  ("Commission %", inp.get("commission_pct", 4))]
-        for i, (k, v) in enumerate(params, start=1):
-            wi.cell(i, 1, k)
-            wi.cell(i, 2, v).fill = INPUT
-        wp = wb.create_sheet("Plan")
-        hdr = ["truck", "mandi", "quantity (qtl)", "road km", "expected price (₹/qtl)", "net per quintal",
-               "trip cost (₹)", "load value (₹)"]
-        wp.append(hdr)
-        for c in wp[1]:
-            c.font = BOLD
-        facts = {f["id"]: f for f in env["facts"]}
-        for t in env["answer"]["trucks"]:
-            r = wp.max_row + 1
-            exp_lines = facts[t["fact_expected"]].get("lines", [])
-            wp.cell(r, 1, t["truck"])
-            wp.cell(r, 2, t["mandi"])
-            wp.cell(r, 3, t["qtl"])
-            wp.cell(r, 4, t["road_km"])
-            wp.cell(r, 5, f"={_modal_ref(where, exp_lines)}" if inp.get("estimator", "latest") == "latest"
-                    else t["expected_price"])
-            wp.cell(r, 6, f"=E{r}*(1-Inputs!B3*Inputs!B4/100)-Inputs!B2")
-            wp.cell(r, 7, f"=Inputs!B1*D{r}")
-            wp.cell(r, 8, f"=C{r}*F{r}-G{r}")
-        last = wp.max_row
-        wp.cell(last + 2, 7, "Plan total").font = BOLD
-        wp.cell(last + 2, 8, f"=SUM(H2:H{last})")
-        home = [t for t in env["answer"]["trucks"] if t["mandi"] == inp.get("origin")]
-        q_total = sum(t["qtl"] for t in env["answer"]["trucks"])
-        wp.cell(last + 3, 7, f"All {q_total} qtl at {inp.get('origin')}").font = BOLD
-        home_net = None
-        for cand in env["answer"]["candidates"]:
-            if cand["mandi"] == inp.get("origin"):
-                home_net = cand["net_per_qtl"]
-        wp.cell(last + 3, 8, f"={q_total}*{home_net}" if not home else f"={q_total}*F{1 + env['answer']['trucks'].index(home[0]) + 1}")
-        wp.cell(last + 4, 7, "Gain").font = BOLD
-        wp.cell(last + 4, 8, f"=H{last + 2}-H{last + 3}")
-        wp.cell(last + 6, 1, "Python's answer (to compare): plan total " + str(env["answer"]["plan_total_rs"])
-                + ", gain " + str(env["answer"]["gain_rs"]))
-    elif tool == "check_trip_quote" and env.get("answer"):
-        wd = wb.create_sheet("Days")
-        a = env["answer"]
-        wd.append(["Quantity (qtl)", inp.get("quantity_qtl")])
-        wd.append(["Quote for the whole trip (₹)", a.get("quote_rs") or 0])
-        wd.append(["Handling per quintal (₹)", inp.get("handling_rs_per_qtl", 7)])
-        wd["B2"].fill = INPUT
-        wd.append([])
-        wd.append(["date", "home price", "destination price", "room for freight (₹)", "beats home at the quote?"])
-        for c in wd[5]:
-            c.font = BOLD
-        for d in a["days"]:
-            r = wd.max_row + 1
-            wd.cell(r, 1, d["date"])
-            wd.cell(r, 2, f"={_modal_ref(where, d['home_lines'])}")
-            wd.cell(r, 3, f"={_modal_ref(where, d['dest_lines'])}")
-            wd.cell(r, 4, f"=$B$1*(C{r}-B{r})")
-            wd.cell(r, 5, f'=IF(D{r}>$B$2,"win",IF(D{r}=$B$2,"tie","loss"))')
-        last = wd.max_row
-        wd.cell(last + 2, 1, "Wins").font = BOLD
-        wd.cell(last + 2, 2, f'=COUNTIF(E6:E{last},"win")')
-        wd.cell(last + 3, 1, "Break-even quote (₹)").font = BOLD
-        wd.cell(last + 3, 2, f"=FLOOR(SUM(D6:D{last})/COUNT(D6:D{last}),1)")
-        if inp.get("min_winning_days"):
-            k = int(inp["min_winning_days"])
-            wd.cell(last + 4, 1, f"Highest quote for {k} wins (₹)").font = BOLD
-            wd.cell(last + 4, 2, f"=CEILING(LARGE(D6:D{last},{k}),1)-1")
+    rows_ws = wb.active
+    rows_ws.title = "Rows"
+    reader = csv.reader(io.StringIO(rows_csv))
+    header = next(reader, ["line"])
+    rows_ws.append(header)
+    where = {}
+    for r in reader:
+        rows_ws.append([_num(x) for x in r])
+        where[int(r[0])] = rows_ws.max_row
+    modal = get_column_letter(header.index("modal_price") + 1) if "modal_price" in header else "K"
+
+    spec = env.get("workbook") or {}
+    names = {}
+    if spec.get("inputs"):
+        wi = wb.create_sheet("Inputs", 0)
+        for i, (key, label, value) in enumerate(spec["inputs"], start=1):
+            wi.cell(i, 1, label)
+            wi.cell(i, 2, value).fill = INPUT
+            names[key] = f"Inputs!$B${i}"
+
+    def resolve(cell, r, first, last, foot):
+        if not (isinstance(cell, str) and cell.startswith("=")):
+            return cell
+        s = ROW_REF.sub(lambda m: f"Rows!${modal}${where[int(m.group(1))]}" if int(m.group(1)) in where else "NA()", cell)
+        s = IN_REF.sub(lambda m: names[m.group(1)], s)
+        s = FOOT_REF.sub(lambda m: str(foot[int(m.group(1)) - 1]), s)
+        return s.replace("{r}", str(r)).replace("{first}", str(first)).replace("{last}", str(last))
+
+    for k, sh in enumerate(spec.get("sheets", [])):
+        ws = wb.create_sheet(sh["name"], k)
+        ws.append(sh["header"])
+        first, last = 2, 1 + len(sh["body"])
+        foot = [last + 2 + i for i in range(len(sh.get("footer", [])))]
+        for i, row in enumerate(sh["body"]):
+            for j, cell in enumerate(row, start=1):
+                ws.cell(first + i, j, resolve(cell, first + i, first, last, foot))
+        for i, row in enumerate(sh.get("footer", [])):
+            for j, cell in enumerate(row, start=1):
+                c = ws.cell(foot[i], j, resolve(cell, foot[i], first, last, foot))
+                if j <= 2 and isinstance(cell, str) and not cell.startswith("="):
+                    c.font = BOLD
+        if sh.get("note"):
+            ws.cell((foot[-1] if foot else last) + 2, 1, sh["note"])
+
+    wf = wb.create_sheet("Facts")
+    wf.append(["id", "fact", "value", "unit", "CSV lines"])
+    for f in env.get("facts") or []:
+        wf.append([f.get("id"), f.get("label"), f.get("value"), f.get("unit"),
+                   " ".join(str(x) for x in (f.get("lines") or []))])
     for ws in wb.worksheets:
+        for c in ws[1]:
+            c.font = BOLD
+        ws.freeze_panes = "A2" if ws.title in ("Rows", "Facts") else None
         for i, col in enumerate(ws.columns, start=1):
-            ws.column_dimensions[get_column_letter(i)].width = max(10, min(40, max(len(str(c.value or "")) for c in col) + 2))
+            width = max(len(str(c.value or "")) for c in col)
+            ws.column_dimensions[get_column_letter(i)].width = max(10, min(48, width + 2))
     bio = io.BytesIO()
     wb.save(bio)
     return bio.getvalue()
