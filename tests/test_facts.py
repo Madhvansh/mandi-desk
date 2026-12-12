@@ -1,0 +1,81 @@
+"""SPEC §8 and §18.3: the number check on what the model actually writes."""
+from mandi_desk.numbers import check, user_numbers
+
+F = {"A2": {"value": 2306, "unit": "rs_per_qtl", "label": "net per quintal at Pimpalgaon Baswant", "entity": "Pimpalgaon Baswant"},
+     "A5": {"value": 61, "unit": "count", "label": "rows used"},
+     "A7": {"value": 188100, "unit": "rs", "label": "load value", "entity": "A"},
+     "A9": {"value": 350964, "unit": "rs", "label": "plan total", "entity": "plan"},
+     "A3": {"value": 70, "unit": "qtl", "label": "Truck 1: 70 qtl to Nashik", "entity": "Nashik"},
+     "A4": {"value": 4.8, "unit": "rs_per_qtl", "label": "E ahead by", "entity": "E"}}
+NAMES = {"nashik": "Nashik", "नाशिक": "Nashik", "sinner": "Sinner", "sinnar": "Sinner", "pimpalgaon": "Pimpalgaon Baswant",
+         "pimpalgaon baswant": "Pimpalgaon Baswant"}
+
+def kinds(text, **kw):
+    return [(f.kind, f.fact) for f in check(text, F, names=NAMES, **kw).findings]
+
+def test_number_and_citation_verify():
+    assert kinds("Pimpalgaon pays ₹2,306/qtl [A2].") == [("ok", "A2")]
+
+def test_mismatch_flagged():
+    r = check("Pimpalgaon pays ₹2,300 [A2].", F, names=NAMES)
+    assert [(f.kind, f.message) for f in r.findings] == [("mismatch", "does not match [A2] = ₹2,306/qtl")]
+
+def test_bare_citation_renders_value():
+    r = check("The net is [A2].", F)
+    assert r.findings[0].kind == "bare" and r.findings[0].message == "₹2,306/qtl"
+
+def test_indian_grouping_and_lakh_precision():
+    assert kinds("Load value ₹1,88,100 [A7].") == [("ok", "A7")]
+    assert kinds("The plan earns ₹3.51 lakh [A9].") == [("ok", "A9")]
+    assert kinds("The plan earns ₹3.6 lakh [A9].") == [("mismatch", "A9")]
+    assert kinds("The plan earns about ₹3,52,000 [A9].") == [("ok", "A9")]
+
+def test_row_count_cannot_validate_a_price():
+    assert kinds("It costs ₹61 [A5].") == [("mismatch", "A5")]
+
+def test_devanagari_digits_and_hindi():
+    assert kinds("पिंपलगांव में ₹२,३०६ प्रति क्विंटल [A2] मिलेगा।") == [("ok", "A2")]
+
+def test_stray_and_uncited_and_user_numbers():
+    k = kinds("Send 160 qtl; Nashik gets ₹2,306/qtl and maybe ₹2,999.", user_numbers=user_numbers("I have 160 quintals"))
+    assert k == [("uncited", None), ("stray", None)]
+
+def test_dates_and_ordinals_ignored():
+    assert kinds("On 11 Dec 2026, Truck 2 goes; prices up to Dec 11.") == []
+
+def test_decimal_precision():
+    assert kinds("E is ahead by ₹4.8/qtl [A4], a close call.") == [("ok", "A4")]
+
+def test_entity_check():
+    assert kinds("Sinner gets 70 qtl [A3].") == [("ok", "A3"), ("entity", "A3")]
+    assert kinds("Nashik gets 70 qtl [A3], Sinner gets 70 qtl.")[:1] == [("ok", "A3")]
+    assert ("entity", "A3") not in kinds("नाशिक को 70 क्विंटल [A3] भेजें।")
+
+def test_unknown_id():
+    assert set(kinds("₹2,306 [B9]")) == {("unknown", "B9"), ("uncited", None)}
+
+
+G = {"A1": {"value": 2300, "unit": "rs_per_qtl", "label": "modal", "entity": "Lasalgaon"},
+     "A2": {"value": 700, "unit": "rs_per_qtl", "label": "min", "entity": "Lasalgaon"},
+     "A3": {"value": 2880, "unit": "rs_per_qtl", "label": "max", "entity": "Lasalgaon"},
+     "A10": {"value": 70, "unit": "qtl", "label": "Truck 1: 70 qtl to Nashik", "entity": "Nashik"},
+     "A19": {"value": 70, "unit": "qtl", "label": "Truck 2: 70 qtl to Sinner", "entity": "Sinner"},
+     "A28": {"value": 20, "unit": "qtl", "label": "Truck 3: 20 qtl at Lasalgaon", "entity": "Lasalgaon"},
+     "A54": {"value": -216918, "unit": "rs", "label": "full plan replay total gain", "entity": None}}
+NAMES2 = {**NAMES, "lasalgaon": "Lasalgaon", "लासलगाव": "Lasalgaon", "सिन्नर": "Sinner"}
+
+def test_cluster_after_a_list_of_figures():
+    r = check("At Lasalgaon on 10 Dec 2026, red onion traded between ₹700 and ₹2,880 per quintal, with a modal price of ₹2,300/qtl [A1][A2][A3].", G, names=NAMES2)
+    assert [f.kind for f in r.findings if f.kind != "cluster"] == ["ok", "ok", "ok"] and r.clean
+
+def test_cluster_with_repeated_quantities_in_hindi():
+    r = check("दो ट्रक बाहर भेजें: 70 क्विंटल नाशिक (Nashik) और 70 क्विंटल सिन्नर (Sinner), बाकी 20 क्विंटल लासलगाव में ही बेचें [A10][A19][A28]।", G, names=NAMES2)
+    assert r.clean, [(f.kind, f.message) for f in r.findings]
+
+def test_loss_in_words_matches_negative_fact():
+    r = check("कुल मिलाकर ₹2,16,918 पीछे रहा [A54]।", G, names=NAMES2)
+    assert [f.kind for f in r.findings] == ["ok"]
+
+def test_cluster_figure_that_is_not_cited_fact_is_flagged():
+    r = check("Prices ranged ₹700 to ₹2,999 [A2][A3].", G)
+    assert ("stray" in [f.kind for f in r.findings]) and not r.clean

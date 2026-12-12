@@ -437,6 +437,8 @@ def plan_trucks(s: Store, a: dict) -> dict:
     tr = track_record(x, s, origin, reach, km, est, ser, as_of, track_days, days, min_days, per_km, cap_q,
                       home_km, estimator, close_call, excluded_far=None)
     tr_ids = {}
+    f.add("Track record window (days replayed back from the last date)", track_days, "days")
+    f.add("Close-call line: a gain under this per quintal counts as not ahead", close_call, "rs_per_qtl")
     tr_ids["days"] = f.add(f"Track record: decision days in the {track_days} days to {dfmt(as_of)} "
                            f"({origin} reported {v})", tr["decision_days"], "days")
     for key, lab in (("skipped", "skipped, no earlier home price"), ("stayed_home", "stayed home"),
