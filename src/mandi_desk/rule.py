@@ -1,0 +1,762 @@
+"""The decision tools: plan_trucks (with both track records) and check_trip_quote.
+
+Everything a reply may say is returned as a fact with its source lines, so the
+model never does arithmetic and the service can verify every number it writes.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import math
+import statistics as st
+from typing import Optional
+
+from . import solver
+from .db import Store
+
+DEFAULT_COMMISSION = {"Onion": 4.0, "Tomato": 6.0, "Potato": 6.0}
+EPS = 1e-6
+
+ESTIMATE_SQL = """WITH cal AS (
+  SELECT CAST(unnest(generate_series(CAST(? AS DATE), CAST(? AS DATE), INTERVAL 1 DAY)) AS DATE) AS t),
+cand AS (SELECT unnest(CAST(? AS VARCHAR[])) AS mandi),
+dl AS (SELECT mandi, d, price FROM daily WHERE mode = ? AND commodity = ? AND variety = ?),
+g AS (SELECT cand.mandi, cal.t, dl.price FROM cand CROSS JOIN cal
+      LEFT JOIN dl ON dl.mandi = cand.mandi AND dl.d = cal.t)
+SELECT mandi, t,
+  CAST(median(price) OVER w AS DOUBLE) AS median_est,
+  count(price) OVER w AS reporting_days,
+  CAST(last_value(price IGNORE NULLS) OVER w AS DOUBLE) AS latest_est,
+  last_value(CASE WHEN price IS NOT NULL THEN t END IGNORE NULLS) OVER w AS latest_date,
+  price AS actual
+FROM g
+WINDOW w AS (PARTITION BY mandi ORDER BY t
+             RANGE BETWEEN INTERVAL {days} DAYS PRECEDING AND INTERVAL 1 DAY PRECEDING)
+ORDER BY mandi, t"""
+
+
+def num(x):
+    if x is None:
+        return None
+    if isinstance(x, (int,)) and not isinstance(x, bool):
+        return x
+    r = round(float(x), 2)
+    return int(round(r)) if abs(r - round(r)) < EPS else r
+
+
+def rs(x) -> str:
+    """Indian grouping: 350964 -> 3,50,964."""
+    neg = x < 0
+    v = num(abs(x))
+    s = f"{v}" if isinstance(v, int) else f"{v:.2f}"
+    whole, _, frac = s.partition(".")
+    if len(whole) > 3:
+        head, tail = whole[:-3], whole[-3:]
+        parts = []
+        while len(head) > 2:
+            parts.insert(0, head[-2:])
+            head = head[:-2]
+        if head:
+            parts.insert(0, head)
+        whole = ",".join(parts + [tail])
+    return ("−" if neg else "") + "₹" + whole + (("." + frac) if frac else "")
+
+
+def dfmt(d: dt.date) -> str:
+    return f"{d.day} {d.strftime('%b')} {d.year}"
+
+
+class Facts:
+    def __init__(self):
+        self.items: list[dict] = []
+
+    def add(self, label, value, unit, lines=(), entity=None, formula=None) -> str:
+        fid = str(len(self.items) + 1)
+        f = {"id": fid, "label": label, "value": num(value) if unit not in ("date", "text") else value, "unit": unit}
+        if formula:
+            f["formula"] = formula
+        if lines:
+            f["lines"] = sorted({int(x) for x in lines})
+        if entity:
+            f["entity"] = entity
+        self.items.append(f)
+        return fid
+
+
+def null(reason: str, inputs: dict, **extra) -> dict:
+    env = {"answer": None, "reason": reason, "facts": [], "rule": "", "assumptions": [],
+           "inputs": inputs, "coverage": "", "excluded": []}
+    env.update(extra)
+    return env
+
+
+# ---------------------------------------------------------------- shared reading of the question
+class Ctx:
+    """Resolved commodity, variety mode, dates and costs for one call."""
+
+    def __init__(self, s: Store, a: dict, tool: str):
+        self.s, self.a, self.tool = s, a, tool
+        self.assumptions: list[dict] = []
+        self.resolved: dict = {}
+        self.error: Optional[str] = None
+
+    def fail(self, why: str):
+        self.error = why
+        return self
+
+    def commodity(self):
+        r = self.s.resolve_commodity(self.a["commodity"])
+        if r.value is None:
+            return self.fail(f"no commodity called '{self.a['commodity']}'; the data has "
+                             + ", ".join(self.s.commodities))
+        self.c = r.value
+        if r.how != "exact":
+            self.resolved["commodity"] = f"{self.a['commodity']} -> {r.value}"
+        return self
+
+    def mandi(self, key: str, need_coords: bool):
+        r = self.s.resolve_mandi(self.a[key])
+        if r.value is None:
+            if r.how == "ambiguous":
+                return self.fail(f"'{self.a[key]}' could be " + " or ".join(r.options) + ": which one?")
+            return self.fail(f"no mandi called '{self.a[key]}' in the data")
+        if need_coords and self.s.mandis[r.value]["lat"] is None:
+            near = [m for m, v in self.s.mandis.items()
+                    if v["lat"] is not None and v["district"] == self.s.mandis[r.value]["district"]][:5]
+            return self.fail(f"{r.value} has no road distances in this dataset, so it cannot be an origin or a "
+                             f"destination; mandis with distances in {self.s.mandis[r.value]['district']}: "
+                             + ", ".join(near))
+        if r.how != "exact":
+            self.resolved[key] = f"{self.a[key]} -> {r.value}"
+        setattr(self, key, r.value)
+        return self
+
+    def as_of(self, key="as_of"):
+        last = self.s.last_date
+        v = self.a.get(key)
+        if v in (None, ""):
+            self.d = last
+            return self
+        d = dt.date.fromisoformat(str(v))
+        if d > last:
+            self.assumptions.append({"about": "date", "chose": f"{dfmt(last)}, the last date in the data",
+                                     "other": f"{dfmt(d)} is after the data ends"})
+            d = last
+        if d < self.s.first_date:
+            return self.fail(f"the data starts on {dfmt(self.s.first_date)}")
+        self.d = d
+        return self
+
+    def variety(self, mandis_for_default: list[str], d_from: dt.date, d_to: dt.date):
+        strict = bool(self.a.get("strict_variety"))
+        v = self.a.get("variety")
+        if v:
+            r = self.s.resolve_variety(self.c, v)
+            if r.value is None:
+                return self.fail(f"no {self.c} variety called '{v}'; the data has "
+                                 + ", ".join(self.s.varieties.get(self.c, [])))
+            v = r.value
+            if strict or (v in self.s.groups and self.s.groups[v] != v):
+                self.mode, self.v = "raw", v           # an explicit member label (Pole) means only that label
+            else:
+                self.mode, self.v = "grp", self.s.groups.get(v, v)
+        else:
+            mode = "raw" if strict else "grp"
+            rows = self.s.q("SELECT variety, count(*) FROM daily WHERE mode = ? AND commodity = ? AND d BETWEEN ? AND ? "
+                            "AND list_contains(?, mandi) GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 1",
+                            [mode, self.c, d_from, d_to, mandis_for_default])
+            if not rows:
+                return self.fail(f"no {self.c} prices in reach between {dfmt(d_from)} and {dfmt(d_to)}")
+            self.mode, self.v = mode, rows[0][0]
+            self.assumptions.append({"about": "variety", "chose": f"{self.v} (the most reported {self.c} variety "
+                                     f"in reach in the window)", "other": "name a variety to change it"})
+        if self.mode == "grp" and self.v == "Red":
+            self.assumptions.append({"about": "Pole", "chose": "rows labelled Pole count as Red (decision D1: "
+                                     "the same committee labels the same crop Pole at one yard and Red at another)",
+                                     "other": "set strict_variety to use only rows labelled Red"})
+        return self
+
+    def costs(self):
+        a = self.a
+        self.handling = float(a.get("handling_rs_per_qtl", 7.0))
+        cp = a.get("commission_pct")
+        self.comm = float(DEFAULT_COMMISSION.get(self.c, 6.0) if cp is None else cp)
+        self.seller_pays = bool(a.get("commission_paid_by_seller", False))
+        self.factor = (1 - self.comm / 100) if self.seller_pays else 1.0
+        if not self.seller_pays:
+            self.assumptions.append({"about": "commission", "chose": f"{num(self.comm)}% commission paid by the buyer "
+                                     "(Maharashtra directed in 2016 that commission be recovered from buyers)",
+                                     "other": "set commission_paid_by_seller if your yard deducts it"})
+        return self
+
+    def net(self, price: float) -> float:
+        return price * self.factor - self.handling
+
+
+def estimates(s: Store, c: str, v: str, mode: str, mandis: list[str], t_from: dt.date, t_to: dt.date, days: int):
+    """{(mandi, t): {...}} estimate of the price on t from the `days` days before t, plus the actual price on t."""
+    sql = ESTIMATE_SQL.format(days=int(days))
+    params = [t_from, t_to, mandis, mode, c, v]
+    out = {}
+    for mandi, t, med, nrep, latest, ldate, actual in s.q(sql, params):
+        out[(mandi, t)] = {"median": med, "reporting_days": int(nrep), "latest": latest,
+                           "latest_date": ldate, "actual": actual}
+    return out, sql, params
+
+
+# ---------------------------------------------------------------- plan_trucks
+def plan_trucks(s: Store, a: dict) -> dict:
+    inputs = dict(a)
+    x = Ctx(s, a, "plan_trucks").commodity()
+    if not x.error:
+        x.mandi("origin", need_coords=True)
+    if not x.error:
+        x.as_of()
+    if x.error:
+        return null(x.error, inputs)
+    origin, as_of = x.origin, x.d
+    days = int(a.get("days", 7))
+    min_days = int(a.get("min_reporting_days", 4))
+    cap_q = num(float(a.get("truck_capacity_qtl", 70)))
+    q_total = num(float(a["quantity_qtl"]))
+    per_km = float(a.get("truck_cost_rs_per_km", 80.0))
+    max_km = float(a.get("max_km", 150.0))
+    cap = a.get("max_trucks_per_mandi")
+    cap = None if cap in (None, 0, "") else int(cap)
+    home_km = float(a.get("home_km", 0.0))
+    estimator = a.get("estimator", "latest")
+    close_call = float(a.get("close_call_rs_per_qtl", 10.0))
+    track_days = int(a.get("track_days", 60))
+    k_rule = a.get("min_winning_days")
+    k_rule = None if k_rule in (None, 0, "") else int(k_rule)
+    w_from, w_to = as_of - dt.timedelta(days=days - 1), as_of
+
+    # reach: mandis with coordinates within max_km by road (origin at home_km)
+    reach, excluded = [origin], []
+    for m, info in s.mandis.items():
+        if m == origin or info["lat"] is None:
+            continue
+        k = s.km.get((origin, m))
+        if k is None:
+            continue
+        if k <= EPS:
+            excluded.append({"mandi": m, "reason": "same town, road distance unknown; give a trip cost "
+                                                   "(check_trip_quote) to include it"})
+        elif k <= max_km:
+            reach.append(m)
+    n_far = sum(1 for m, i in s.mandis.items() if i["lat"] is not None and m != origin
+                and s.km.get((origin, m), 0) > max_km)
+    x.variety(reach, w_from, w_to)
+    if x.error:
+        return null(x.error, inputs)
+    x.costs()
+    c, v, mode = x.c, x.v, x.mode
+    km = {m: (home_km if m == origin else s.km[(origin, m)]) for m in reach}
+
+    est, sql, params = estimates(s, c, v, mode, reach, as_of - dt.timedelta(days=track_days + days),
+                                 as_of + dt.timedelta(days=1), days)
+    ser = s.series(c, v, mode, reach, as_of - dt.timedelta(days=track_days + days), as_of)
+    t_plan = as_of + dt.timedelta(days=1)
+
+    def pick_price(m, t):
+        e = est.get((m, t))
+        if not e or e["reporting_days"] == 0:
+            return None
+        return e["latest"] if estimator == "latest" else e["median"]
+
+    home_e = est.get((origin, t_plan))
+    if not home_e or home_e["reporting_days"] == 0:
+        has = [m for m in reach[1:] if est.get((m, t_plan)) and est[(m, t_plan)]["reporting_days"] > 0][:5]
+        any_c = s.q("SELECT count(*) FROM rows WHERE mandi = ? AND commodity = ?", [origin, c])[0][0]
+        what = (f"{origin} reports no {c} at all in this data" if not any_c else
+                f"{origin} has no {v} {c} price in the {days} days to {dfmt(as_of)}")
+        return null(what + ", so there is no home price to compare with; mandis in reach with one: "
+                    + (", ".join(has) if has else "none"), inputs)
+    cands = [origin]
+    for m in reach[1:]:
+        e = est.get((m, t_plan))
+        n = e["reporting_days"] if e else 0
+        if n < min_days:
+            excluded.append({"mandi": m, "reason": f"reported on {n} of {days} days, needs {min_days}"})
+        else:
+            cands.append(m)
+    exp = {m: pick_price(m, t_plan) for m in cands}
+    p = {m: x.net(exp[m]) for m in cands}
+    loads = solver.split_loads(q_total, cap_q)
+
+    def matched(m, q, d_from, d_to):
+        """(wins, days, rooms): days both reported in [d_from, d_to] where q there beat q at home by more than the extra trip."""
+        trip = per_km * (km[m] - home_km)
+        rooms, wins = [], 0
+        dd = d_from
+        while dd <= d_to:
+            a_ = ser.get(m, {}).get(dd)
+            h_ = ser.get(origin, {}).get(dd)
+            if a_ and h_:
+                room = q * (x.net(a_[0]) - x.net(h_[0]))
+                rooms.append((dd, room, a_[1], h_[1]))
+                wins += room - trip > EPS
+            dd += dt.timedelta(days=1)
+        return wins, len(rooms), rooms
+
+    def value_fn(prices, k=None, d_from=None, d_to=None, wins_cache=None):
+        def value(m, q):
+            if m not in prices:
+                return None
+            if k is not None and m != origin:
+                key = (m, q)
+                if key not in wins_cache:
+                    wins_cache[key] = matched(m, q, d_from, d_to)[0]
+                if wins_cache[key] < k:
+                    return None
+            return q * prices[m] - per_km * km[m]
+        return value
+
+    cache: dict = {}
+    value = value_fn(p, k_rule, w_from, w_to, cache)
+    sol = solver.solve_all(loads, value, cands, origin, cap, km)
+    if sol is None:
+        return null("no plan satisfies the rules; relax min_winning_days or the cap", inputs)
+    best = sol.best
+    free = solver.solve_all(loads, value_fn(p, k_rule, w_from, w_to, cache), cands, origin, None, km).best
+    no_rule = (solver.solve_all(loads, value_fn(p), cands, origin, cap, km).best if k_rule else None)
+    home_total = sum(value(origin, q) for q in loads)
+
+    # invariants (Astra review): checked before anything is returned
+    assert abs(sum(loads) - q_total) < EPS
+    assert abs(best.total - sum(value(m, q) for m, q in zip(best.assign, loads))) < 1e-4
+    cap_cost = free.total - best.total
+    assert cap_cost >= -1e-4, "the cap cannot make the plan better"
+    rule_cost = (no_rule.total - best.total) if no_rule else None
+
+    f = Facts()
+    ids = {}
+    ids["qty"] = f.add("Quantity to sell", q_total, "qtl")
+    f.add("Truck capacity", cap_q, "qtl")
+    f.add("Truck cost per km (one way, loaded)", per_km, "rs_per_km")
+    f.add("Distance limit", max_km, "km")
+    if cap is not None:
+        f.add("Most trucks per outside mandi", cap, "count")
+    if k_rule:
+        f.add("Your rule: a trip must have beaten home on at least this many days", k_rule, "days")
+    f.add("Window start", w_from.isoformat(), "date")
+    f.add("Window end (last date used)", w_to.isoformat(), "date")
+    f.add("Mandis compared", len(cands), "count")
+    f.add("Mandis excluded", len(excluded), "count")
+
+    trucks = []
+    by_mandi: dict = {}
+    for i, (m, q) in enumerate(zip(best.assign, loads), start=1):
+        by_mandi.setdefault(m, 0)
+        by_mandi[m] += q
+        e = est[(m, t_plan)]
+        ld = e["latest_date"]
+        lines_latest = ser[m][ld][1] if ld in ser.get(m, {}) else []
+        win_lines = [ln for dd, val in ser.get(m, {}).items() if w_from <= dd <= w_to for ln in val[1]]
+        trip = per_km * km[m]
+        t = {"truck": i, "mandi": m, "qtl": num(q), "road_km": num(km[m]), "expected_price": num(exp[m]),
+             "latest_price": num(e["latest"]), "latest_date": ld.isoformat() if ld else None,
+             "net_per_qtl": num(p[m]), "trip_cost_rs": num(trip), "load_value_rs": num(value(m, q))}
+        lab = f"Truck {i}: {num(q)} qtl to {m}" if m != origin else f"Truck {i}: {num(q)} qtl sold at {origin} (home)"
+        t["fact_qtl"] = f.add(lab, q, "qtl", entity=m)
+        if m != origin:
+            t["fact_km"] = f.add(f"Truck {i}: road distance {origin} to {m}", km[m], "km", entity=m)
+        t["fact_expected"] = f.add(f"Truck {i}: expected price at {m} ({estimator}"
+                                   + (f", reported {dfmt(ld)}" if estimator == "latest" and ld else "") + ")",
+                                   exp[m], "rs_per_qtl", lines=lines_latest if estimator == "latest" else win_lines,
+                                   entity=m)
+        t["fact_net"] = f.add(f"Truck {i}: net per quintal at {m}", p[m], "rs_per_qtl", entity=m,
+                              formula=(f"{num(exp[m])} × {num(x.factor)} − {num(x.handling)}" if x.seller_pays
+                                       else f"{num(exp[m])} − {num(x.handling)} handling (commission paid by the buyer)"))
+        if m != origin:
+            t["fact_trip"] = f.add(f"Truck {i}: trip cost to {m}", trip, "rs", entity=m,
+                                   formula=f"{num(per_km)} × {num(km[m])} km")
+        t["fact_value"] = f.add(f"Truck {i}: load value at {m}", value(m, q), "rs", entity=m,
+                                formula=f"{num(q)} × {num(p[m])}" + (f" − {num(trip)}" if m != origin else ""))
+        if m != origin:
+            extra = per_km * (km[m] - home_km)
+            be = math.ceil(extra / q - 1e-9)
+            t["break_even_rs_per_qtl"] = be
+            t["fact_break_even"] = f.add(f"Truck {i}: {m} must pay at least this much more per quintal than "
+                                         f"{origin} to cover the trip", be, "rs_per_qtl", entity=m,
+                                         formula=f"ceil({num(extra)} ÷ {num(q)})")
+            wins, n_m, rooms = matched(m, q, w_from, w_to)
+            t["matched_wins"], t["matched_days"] = wins, n_m
+            mlines = [ln for _, _, la, lh in rooms for ln in la + lh]
+            t["fact_wins"] = f.add(f"Truck {i}: days in the window {m} beat {origin} by more than the trip "
+                                   f"(both reported)", wins, "days", lines=mlines, entity=m)
+            t["fact_matched"] = f.add(f"Truck {i}: days in the window both {m} and {origin} reported",
+                                      n_m, "days", lines=mlines, entity=m)
+        trucks.append(t)
+
+    ids["total"] = f.add("Plan total (value of all loads)", best.total, "rs", entity="plan",
+                         formula=" + ".join(rs(value(m, q)) for m, q in zip(best.assign, loads)))
+    ids["home"] = f.add(f"Selling all {q_total} qtl at {origin}", home_total, "rs", entity="plan",
+                        formula=f"{q_total} × {num(p[origin])}")
+    ids["gain"] = f.add("Gain over selling everything at home", best.total - home_total, "rs", entity="plan")
+    if cap is not None:
+        f.add("What the per-mandi limit costs (best plan without the limit minus this plan)", cap_cost, "rs",
+              entity="plan")
+    if k_rule:
+        f.add("What your winning-days rule costs (best plan without it minus this plan)", rule_cost, "rs",
+              entity="plan")
+
+    # distance to next best, close calls, and how far each away price can fall before the plan changes
+    nb = []
+    for m, q_m in by_mandi.items():
+        others = [n for n in cands if n != m]
+        alt = solver.solve_all(loads, value, others, origin, cap, km) if others else None
+        if alt is None or (m == origin and not others):
+            gap = None
+        else:
+            gap = (best.total - alt.best.total) / q_m
+        item = {"mandi": m, "qtl": num(q_m), "gap_rs_per_qtl": num(gap) if gap is not None else None,
+                "close_call": (gap is not None and gap < close_call)}
+        if gap is not None:
+            lab = (f"Keeping {num(q_m)} qtl at {origin} is ahead of the next best plan by" if m == origin else
+                   f"{m} is ahead of the next best plan without it by")
+            item["fact_gap"] = f.add(lab, gap, "rs_per_qtl", entity=m)
+        if m != origin:
+            dm = solver.drop_margin(loads, value, cands, origin, cap, km, m)
+            item["drop_margin_rs_per_qtl"] = num(dm) if dm is not None else None
+            if dm is not None:
+                item["fact_margin"] = f.add(f"{m}'s price could fall by this much per quintal before the plan "
+                                            f"sends less there", dm, "rs_per_qtl", entity=m)
+        nb.append(item)
+    close = [n["mandi"] for n in nb if n["close_call"]]
+    runner = None
+    if sol.runner_up is not None:
+        r = sol.runner_up
+        runner = {"plan": [{"mandi": m, "qtl": num(q)} for m, q in zip(r.assign, loads)], "total_rs": num(r.total),
+                  "gap_rs": num(best.total - r.total)}
+        runner["fact_gap"] = f.add("The second-best plan is worse by", best.total - r.total, "rs", entity="plan")
+    f.add("Remainder placements compared (full loads are identical, so the best slots are exact)",
+          sol.placements_tried, "count")
+
+    # track records
+    tr = track_record(x, s, origin, reach, km, est, ser, as_of, track_days, days, min_days, per_km, cap_q,
+                      home_km, estimator, close_call, excluded_far=None)
+    tr_ids = {}
+    tr_ids["days"] = f.add(f"Track record: decision days in the {track_days} days to {dfmt(as_of)} "
+                           f"({origin} reported {v})", tr["decision_days"], "days")
+    for key, lab in (("skipped", "skipped, no earlier home price"), ("stayed_home", "stayed home"),
+                     ("won", f"went and beat home by more than ₹{num(close_call)}/qtl"),
+                     ("not_ahead", f"went, not ahead by ₹{num(close_call)}/qtl"),
+                     ("no_report", "went to a mandi that did not report that day")):
+        tr_ids[key] = f.add(f"Track record (one full truck): {lab}", tr[key], "days")
+    if tr["mean_gain"] is not None:
+        f.add("Track record (one full truck): mean gain over selling at home", tr["mean_gain"], "rs_per_qtl")
+    fp = plan_replay(x, s, origin, cands_fn=None, reach=reach, km=km, est=est, ser=ser, as_of=as_of,
+                     track_days=track_days, days=days, min_days=min_days, per_km=per_km, cap=cap, cap_q=cap_q,
+                     home_km=home_km, q_total=q_total, estimator=estimator, close_call=close_call, k_rule=k_rule)
+    f.add(f"Track record (this full plan, all {len(loads)} loads): days replayed", fp["days"], "days")
+    f.add("Track record (full plan): days it beat selling everything at home by more than "
+          f"₹{num(close_call)}/qtl", fp["won"], "days")
+    f.add("Track record (full plan): days it kept everything at home", fp["stayed_home"], "days")
+    f.add("Track record (full plan): days a destination did not report", fp["no_report"], "days")
+    f.add("Track record (full plan): total gain over selling everything at home, on days with reports",
+          fp["total_gain_rs"], "rs")
+
+    excl_rows = s.excluded_rows(c, reach, w_from, w_to)
+    excluded_out = excluded + [{"line": r["line"], "mandi": r["mandi"], "reason": r["reason"]} for r in excl_rows]
+    if n_far:
+        excluded_out.append({"mandi": f"{n_far} mandis", "reason": f"further than {num(max_km)} km by road"})
+
+    pole_mandis = sorted({m for m in by_mandi for dd, val in ser.get(m, {}).items()
+                          if w_from <= dd <= w_to and "Pole" in val[2]})
+    if pole_mandis and mode == "grp":
+        x.assumptions.append({"about": "labels used", "chose": "rows labelled Pole were used at " + ", ".join(pole_mandis),
+                              "other": "set strict_variety to drop them"})
+    x.assumptions += [
+        {"about": "tomorrow", "chose": f"the next trading day after {dfmt(as_of)}, the last date used",
+         "other": "set as_of to plan from another day"},
+        {"about": "estimate", "chose": ("the latest report in the window" if estimator == "latest" else
+                                        f"the median of the {days}-day window"),
+         "other": "estimator=median (latest won the replay on this data: SPEC §6)"},
+        {"about": "prices", "chose": "modal prices are history, not offers; confirm a rate before sending a truck",
+         "other": ""},
+        {"about": "track record", "chose": "the first track record replays one full truck; the second replays this "
+         "whole plan; neither is a forecast", "other": ""},
+    ]
+    rule_txt = (f"Each load goes where it earns most after transport: load value = quantity × (expected price"
+                + (f" × {num(x.factor)}" if x.seller_pays else "") + f" − ₹{num(x.handling)} handling) − ₹{num(per_km)} × road km. "
+                + (f"At most {cap} truck{'s' if cap != 1 else ''} per outside mandi; " if cap else "")
+                + f"{origin} takes any number. Mandis within {num(max_km)} km that reported on at least {min_days} of the "
+                  f"{days} days to {dfmt(as_of)}.")
+    lines_used = sorted({ln for m in cands for dd, val in ser.get(m, {}).items() if w_from <= dd <= w_to for ln in val[1]})
+    answer = {"plan": [{"mandi": t["mandi"], "qtl": t["qtl"]} for t in trucks], "trucks": trucks,
+              "plan_total_rs": num(best.total), "home_total_rs": num(home_total), "gain_rs": num(best.total - home_total),
+              "cap_cost_rs": num(cap_cost) if cap is not None else None,
+              "rule_cost_rs": num(rule_cost) if rule_cost is not None else None,
+              "next_best": nb, "close_calls": close, "runner_up": runner,
+              "track_record": tr, "plan_replay": fp,
+              "candidates": [{"mandi": m, "road_km": num(km[m]), "expected_price": num(exp[m]),
+                              "net_per_qtl": num(p[m])} for m in cands]}
+    return {
+        "answer": answer, "facts": f.items, "rule": rule_txt, "assumptions": x.assumptions,
+        "inputs": {**inputs, "commodity": c, "variety": v, "origin": origin, "as_of": as_of.isoformat(),
+                   "estimator": estimator, "days": days, "min_reporting_days": min_days, "truck_capacity_qtl": cap_q,
+                   "truck_cost_rs_per_km": per_km, "max_km": max_km, "max_trucks_per_mandi": cap,
+                   "commission_pct": x.comm, "commission_paid_by_seller": x.seller_pays,
+                   "handling_rs_per_qtl": x.handling, "track_days": track_days, "home_km": home_km,
+                   "close_call_rs_per_qtl": close_call, "min_winning_days": k_rule},
+        "resolved": x.resolved,
+        "coverage": f"data runs {dfmt(s.first_date)} to {dfmt(s.last_date)}; the window used is {dfmt(w_from)} to {dfmt(w_to)}",
+        "excluded": excluded_out, "sql": sql, "params": [str(p_) for p_ in params], "rows_used": len(lines_used),
+        "lines_used": lines_used,
+        "check": "python checker/check_answer.py plan_trucks --json " + json.dumps(
+            {"commodity": c, "origin": origin, "quantity_qtl": q_total, "variety": v, "strict_variety": mode == "raw",
+             "truck_capacity_qtl": cap_q, "max_trucks_per_mandi": cap, "max_km": max_km, "as_of": as_of.isoformat(),
+             "estimator": estimator}, ensure_ascii=False),
+    }
+
+
+def _day_candidates(est, reach, origin, t, min_days):
+    cands = []
+    for m in reach:
+        e = est.get((m, t))
+        n = e["reporting_days"] if e else 0
+        if (m == origin and n >= 1) or (m != origin and n >= min_days):
+            cands.append(m)
+    return cands
+
+
+def track_record(x, s, origin, reach, km, est, ser, as_of, track_days, days, min_days, per_km, cap_q, home_km,
+                 estimator, close_call, excluded_far=None) -> dict:
+    """One full truck replayed on each day the origin reported, using only reports from the days before."""
+    out = {"decision_days": 0, "skipped": 0, "stayed_home": 0, "won": 0, "not_ahead": 0, "no_report": 0,
+           "mean_gain": None, "median_gain_went": None, "median_regret": None, "days": []}
+    gains, went, regrets = [], [], []
+    t = as_of - dt.timedelta(days=track_days - 1)
+    while t <= as_of:
+        home_today = ser.get(origin, {}).get(t)
+        if home_today is None:
+            t += dt.timedelta(days=1)
+            continue
+        out["decision_days"] += 1
+        cands = _day_candidates(est, reach, origin, t, min_days)
+        if origin not in cands:
+            out["skipped"] += 1
+            out["days"].append({"date": t.isoformat(), "outcome": "skipped"})
+            t += dt.timedelta(days=1)
+            continue
+
+        def netq(m, price):
+            return x.net(price) - per_km * km[m] / cap_q
+
+        pe = {m: (est[(m, t)]["latest"] if estimator == "latest" else est[(m, t)]["median"]) for m in cands}
+        pick = max(cands, key=lambda m: (netq(m, pe[m]), -km[m]))
+        home_real = netq(origin, home_today[0])
+        reported = [m for m in reach if ser.get(m, {}).get(t)]
+        hindsight = max(netq(m, ser[m][t][0]) for m in reported)
+        rec = {"date": t.isoformat(), "pick": pick}
+        if pick == origin:
+            out["stayed_home"] += 1
+            gains.append(0.0)
+            regrets.append(hindsight - home_real)
+            rec["outcome"] = "stayed home"
+        elif ser.get(pick, {}).get(t) is None:
+            out["no_report"] += 1
+            rec["outcome"] = "no report"
+        else:
+            g = netq(pick, ser[pick][t][0]) - home_real
+            gains.append(g)
+            went.append(g)
+            regrets.append(hindsight - netq(pick, ser[pick][t][0]))
+            key = "won" if g > close_call else "not_ahead"
+            out[key] += 1
+            rec["outcome"] = "won" if key == "won" else "not ahead"
+            rec["gain_rs_per_qtl"] = num(g)
+        out["days"].append(rec)
+        t += dt.timedelta(days=1)
+    if gains:
+        out["mean_gain"] = num(st.mean(gains))
+    if went:
+        out["median_gain_went"] = num(st.median(went))
+    if regrets:
+        out["median_regret"] = num(st.median(regrets))
+    return out
+
+
+def plan_replay(x, s, origin, cands_fn, reach, km, est, ser, as_of, track_days, days, min_days, per_km, cap, cap_q,
+                home_km, q_total, estimator, close_call, k_rule) -> dict:
+    """The whole recommended plan (every load, the cap, the user's rule) replayed on each decision day."""
+    out = {"days": 0, "won": 0, "not_ahead": 0, "stayed_home": 0, "no_report": 0, "skipped": 0,
+           "total_gain_rs": 0.0, "per_day": []}
+    loads = solver.split_loads(q_total, cap_q)
+    t = as_of - dt.timedelta(days=track_days - 1)
+    while t <= as_of:
+        home_today = ser.get(origin, {}).get(t)
+        if home_today is None:
+            t += dt.timedelta(days=1)
+            continue
+        cands = _day_candidates(est, reach, origin, t, min_days)
+        if origin not in cands:
+            out["skipped"] += 1
+            t += dt.timedelta(days=1)
+            continue
+        out["days"] += 1
+        pe = {m: x.net(est[(m, t)]["latest"] if estimator == "latest" else est[(m, t)]["median"]) for m in cands}
+        w_from, w_to = t - dt.timedelta(days=days), t - dt.timedelta(days=1)
+
+        def value(m, q, prices=pe):
+            if m not in prices:
+                return None
+            if k_rule and m != origin:
+                trip = per_km * (km[m] - home_km)
+                wins, dd = 0, w_from
+                while dd <= w_to:
+                    a_, h_ = ser.get(m, {}).get(dd), ser.get(origin, {}).get(dd)
+                    if a_ and h_ and q * (x.net(a_[0]) - x.net(h_[0])) - trip > EPS:
+                        wins += 1
+                    dd += dt.timedelta(days=1)
+                if wins < k_rule:
+                    return None
+            return q * prices[m] - per_km * km[m]
+
+        sol = solver.solve_all(loads, value, cands, origin, cap, km)
+        plan = sol.best.assign
+        home_total = sum(q * x.net(home_today[0]) - per_km * home_km for q in loads)
+        if all(m == origin for m in plan):
+            out["stayed_home"] += 1
+            out["per_day"].append({"date": t.isoformat(), "outcome": "stayed home"})
+        elif any(ser.get(m, {}).get(t) is None for m in plan):
+            out["no_report"] += 1
+            out["per_day"].append({"date": t.isoformat(), "outcome": "no report"})
+        else:
+            real = sum(q * x.net(ser[m][t][0]) - per_km * km[m] for m, q in zip(plan, loads))
+            g = real - home_total
+            out["total_gain_rs"] += g
+            key = "won" if g / q_total > close_call else "not_ahead"
+            out[key] += 1
+            out["per_day"].append({"date": t.isoformat(), "outcome": key, "gain_rs": num(g),
+                                   "plan": [{"mandi": m, "qtl": num(q)} for m, q in zip(plan, loads)]})
+        t += dt.timedelta(days=1)
+    out["total_gain_rs"] = num(out["total_gain_rs"])
+    return out
+
+
+# ---------------------------------------------------------------- check_trip_quote
+def check_trip_quote(s: Store, a: dict) -> dict:
+    inputs = dict(a)
+    x = Ctx(s, a, "check_trip_quote").commodity()
+    for key in ("origin", "destination"):
+        if not x.error:
+            x.mandi(key, need_coords=False)
+    if x.error:
+        return null(x.error, inputs)
+    if x.origin == x.destination:
+        return null("origin and destination are the same mandi", inputs)
+    q = num(float(a["quantity_qtl"]))
+    c_trip, c_rate = a.get("trip_cost_rs"), a.get("trip_cost_rs_per_qtl")
+    if c_trip not in (None, "") and c_rate not in (None, ""):
+        return null("give the trip cost either for the whole trip or per quintal, not both", inputs)
+    quote = None
+    if c_trip not in (None, ""):
+        quote = float(c_trip)
+    elif c_rate not in (None, ""):
+        quote = float(c_rate) * q
+    last = s.last_date
+    d_to = dt.date.fromisoformat(str(a["date_to"])) if a.get("date_to") else last
+    if d_to > last:
+        x.assumptions.append({"about": "date", "chose": f"{dfmt(last)}, the last date in the data", "other": ""})
+        d_to = last
+    d_from = dt.date.fromisoformat(str(a["date_from"])) if a.get("date_from") else d_to - dt.timedelta(days=6)
+    if d_from > d_to:
+        return null("date_from is after date_to", inputs)
+    x.variety([x.origin, x.destination], d_from, d_to)
+    if x.error:
+        return null(x.error, inputs)
+    x.costs()
+    ser = s.series(x.c, x.v, x.mode, [x.origin, x.destination], d_from, d_to)
+    k = a.get("min_winning_days")
+    k = None if k in (None, 0, "") else int(k)
+    need_total = bool(a.get("require_break_even_total", False))
+
+    rows, unmatched = [], []
+    dd = d_from
+    while dd <= d_to:
+        h, de = ser[x.origin].get(dd), ser[x.destination].get(dd)
+        if h and de:
+            room = q * (x.net(de[0]) - x.net(h[0]))
+            rows.append({"date": dd.isoformat(), "home_price": num(h[0]), "dest_price": num(de[0]),
+                         "room_rs": num(room), "home_lines": h[1], "dest_lines": de[1]})
+        elif h or de:
+            unmatched.append({"date": dd.isoformat(), "reported": x.origin if h else x.destination})
+        dd += dt.timedelta(days=1)
+    n = len(rows)
+    f = Facts()
+    f.add("Quantity", q, "qtl")
+    if quote is not None:
+        f.add("Trip cost (whole trip)", quote, "rs",
+              formula=(f"{num(c_rate)} × {q} qtl" if c_rate not in (None, "") else None))
+    f.add("Window start", d_from.isoformat(), "date")
+    f.add("Window end", d_to.isoformat(), "date")
+    f.add(f"Days both {x.origin} and {x.destination} reported", n, "days")
+    f.add("Days only one of them reported", len(unmatched), "days")
+    for r in rows:
+        r["fact"] = f.add(f"Room for freight on {dfmt(dt.date.fromisoformat(r['date']))} "
+                          f"({q} qtl × ({x.destination} − {x.origin}))", r["room_rs"], "rs",
+                          lines=r["home_lines"] + r["dest_lines"], entity=x.destination)
+    ans = {"matched_dates": [r["date"] for r in rows], "rooms_rs": [r["room_rs"] for r in rows], "days": rows,
+           "unmatched": unmatched, "quote_rs": num(quote) if quote is not None else None}
+    if n == 0:
+        return {"answer": ans, "facts": f.items, "rule": "", "assumptions": x.assumptions, "inputs": inputs,
+                "resolved": x.resolved, "excluded": [],
+                "coverage": f"no day between {dfmt(d_from)} and {dfmt(d_to)} on which both reported",
+                "reason": "no matched days"}
+    rooms = [r["room_rs"] for r in rows]
+    if quote is not None:
+        adv = [r - quote for r in rooms]
+        wins = sum(v > EPS for v in adv)
+        ties = sum(abs(v) <= EPS for v in adv)
+        losses = n - wins - ties
+        ans.update({"wins": wins, "ties": ties, "losses": losses, "sum_rs": num(sum(adv)),
+                    "worst_rs": num(min(adv)), "best_rs": num(max(adv))})
+        f.add(f"Days the trip beat selling at {x.origin} (at this quote)", wins, "days", entity=x.destination)
+        f.add("Days it tied", ties, "days", entity=x.destination)
+        f.add("Days it lost", losses, "days", entity=x.destination)
+        f.add("If the trip had run on every matched day: total over selling at home", sum(adv), "rs",
+              entity=x.destination)
+        f.add("Worst day", min(adv), "rs", entity=x.destination)
+        f.add("Best day", max(adv), "rs", entity=x.destination)
+    limits = []
+    if k is not None:
+        if k > n:
+            ans["k_note"] = f"the history has only {n} matched days"
+            f.add("Matched days available for your rule", n, "days")
+        else:
+            boundary = sorted(rooms, reverse=True)[k - 1]
+            if boundary <= EPS:
+                ans["k_note"] = f"even a free trip wins on fewer than {k} days"
+                ans["max_quote_for_k_rs"] = None
+            else:
+                mq = math.ceil(boundary - 1e-9) - 1
+                ans["max_quote_for_k_rs"] = mq
+                limits.append(mq)
+                f.add(f"Highest whole-rupee quote that still beats home on at least {k} days", mq, "rs",
+                      entity=x.destination, formula=f"must be under the {k}th largest room, {rs(boundary)}")
+    be = math.floor(sum(rooms) / n + 1e-9)
+    ans["break_even_quote_rs"] = be
+    f.add("Highest whole-rupee quote at which the trips together do not lose money", be, "rs",
+          entity=x.destination, formula=f"floor({rs(sum(rooms))} ÷ {n})")
+    if need_total:
+        limits.append(be)
+    if limits:
+        ans["highest_quote_rs"] = min(limits)
+        f.add("Highest quote that meets all your rules", min(limits), "rs", entity=x.destination)
+    prem = st.median([r / q for r in rooms])
+    f.add(f"Median premium of {x.destination} over {x.origin} on matched days", prem, "rs_per_qtl",
+          entity=x.destination)
+    return {
+        "answer": ans, "facts": f.items,
+        "rule": (f"Room for freight on a day = {q} qtl × (net price at {x.destination} − net price at {x.origin}), "
+                 "on days both reported. A quote wins a day when it is below that day's room."),
+        "assumptions": x.assumptions + [{"about": "distance", "chose": "your quote replaces the road estimate, so "
+                                          "same-town yards are allowed here", "other": ""}],
+        "inputs": {**inputs, "commodity": x.c, "variety": x.v, "origin": x.origin, "destination": x.destination,
+                   "date_from": d_from.isoformat(), "date_to": d_to.isoformat()},
+        "resolved": x.resolved, "excluded": [],
+        "coverage": f"{dfmt(d_from)} to {dfmt(d_to)}: {n} matched days, {len(unmatched)} with one side missing",
+        "lines_used": sorted({ln for r in rows for ln in r["home_lines"] + r["dest_lines"]}),
+    }

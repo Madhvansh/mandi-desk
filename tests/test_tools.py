@@ -1,0 +1,55 @@
+"""Real-data literals, each checked against the CSV by hand (SPEC §1, §6, §18)."""
+from mandi_desk.rule import plan_trucks, check_trip_quote
+from mandi_desk.tools import get_prices, compare_prices
+
+def test_q1_lookup(real):
+    env = get_prices(real, {"commodity": "kanda", "market": "Lasalgaon", "date": "2026-12-10", "variety": "Red"})
+    row = env["answer"]["rows"][0]
+    assert (row["line"], row["modal"], row["min"], row["max"]) == (26148, 2300, 700, 2880)
+
+def test_vinchur_line_on_10_nov(real):
+    env = get_prices(real, {"commodity": "Onion", "market": "Vinchur", "date": "2026-11-10"})
+    assert 22512 in [r["line"] for r in env["answer"]["rows"]]
+
+def test_q2_plan(real):
+    a = plan_trucks(real, {"commodity": "Onion", "origin": "Lasalgaon", "quantity_qtl": 160,
+                           "max_trucks_per_mandi": 1, "variety": "Red"})["answer"]
+    assert a["plan"] == [{"mandi": "Nashik", "qtl": 70}, {"mandi": "Sinner", "qtl": 70}, {"mandi": "Lasalgaon", "qtl": 20}]
+    assert (a["plan_total_rs"], a["home_total_rs"], a["gain_rs"]) == (350964, 334880, 16084)
+    sinner = [t for t in a["trucks"] if t["mandi"] == "Sinner"][0]
+    assert (sinner["trip_cost_rs"], sinner["break_even_rs_per_qtl"], sinner["matched_wins"], sinner["matched_days"]) == (3872, 56, 3, 5)
+
+def test_q2_strict_labels(real):
+    a = plan_trucks(real, {"commodity": "Onion", "origin": "Lasalgaon", "quantity_qtl": 160, "max_trucks_per_mandi": 1,
+                           "variety": "Red", "strict_variety": True})["answer"]
+    assert [p["mandi"] for p in a["plan"]] == ["Sinner", "Kopargaon", "Lasalgaon"] and a["gain_rs"] == 9452
+
+def test_quote_vinchur_week(real):
+    a = check_trip_quote(real, {"commodity": "Onion", "origin": "Vinchur", "destination": "Lasalgaon", "quantity_qtl": 20,
+                                "trip_cost_rs": 1400, "date_from": "2026-12-05", "date_to": "2026-12-11",
+                                "min_winning_days": 3, "variety": "Red"})["answer"]
+    assert a["rooms_rs"] == [0, 3000, 2000, 1000, -2000, 0]
+    assert (a["wins"], a["ties"], a["losses"], a["max_quote_for_k_rs"], a["break_even_quote_rs"]) == (2, 0, 4, 999, 666)
+
+def test_quote_other_week_and_units(real):
+    base = {"commodity": "Onion", "origin": "Vinchur", "destination": "Lasalgaon", "quantity_qtl": 20, "variety": "Red",
+            "date_from": "2026-11-28", "date_to": "2026-12-04"}
+    a = check_trip_quote(real, {**base, "trip_cost_rs": 1400})["answer"]
+    assert a["rooms_rs"] == [10000, 4000, 1500, 1500, 20] and a["wins"] == 4
+    b = check_trip_quote(real, {**base, "trip_cost_rs_per_qtl": 70})["answer"]
+    assert b["wins"] == a["wins"] and b["quote_rs"] == 1400
+    both = check_trip_quote(real, {**base, "trip_cost_rs": 1400, "trip_cost_rs_per_qtl": 70})
+    assert both["answer"] is None
+
+def test_quote_tie_rule(real):
+    a = check_trip_quote(real, {"commodity": "Onion", "origin": "Vinchur", "destination": "Lasalgaon", "quantity_qtl": 20,
+                                "trip_cost_rs": 1000, "date_from": "2026-12-05", "date_to": "2026-12-11", "variety": "Red"})["answer"]
+    assert (a["wins"], a["ties"]) == (2, 1)
+
+def test_tomato_from_lasalgaon_refuses_to_move_home(real):
+    env = plan_trucks(real, {"commodity": "Tomato", "origin": "Lasalgaon", "quantity_qtl": 100})
+    assert env["answer"] is None and "Lasalgaon reports no Tomato" in env["reason"]
+
+def test_compare_tomato_november(real):
+    items = compare_prices(real, {"commodity": "Tomato", "date_from": "2026-11-01", "date_to": "2026-11-30", "limit": 3})["answer"]["items"]
+    assert items[0]["group"] == "Panvel" and items[0]["value"] == 2250
