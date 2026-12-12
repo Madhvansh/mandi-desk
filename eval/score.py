@@ -1,0 +1,102 @@
+"""Score a pass^k run. A run passes when the model called the expected tool with arguments that give the
+expected answer, every figure in the reply is verified by the number check, and the key figure is in the reply.
+
+    python eval/score.py [eval/results/run-....json]    (latest run if omitted; writes eval/RESULTS.md)
+"""
+import json, re, statistics, sys
+from collections import defaultdict
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+DEV = str.maketrans("०१२३४५६७८९", "0123456789")
+sys.stdout.reconfigure(encoding="utf-8")
+
+
+def plain(s: str) -> str:
+    s = s.translate(DEV)
+    return re.sub(r"(?<=\d)[,\s](?=\d)", "", s)
+
+
+def judge(e: dict, run: dict):
+    last = run["turns"][-1]
+    why = []
+    calls = [c for c in last["calls"] if c["tool"] == e["tool"]]
+    if not calls:
+        why.append(f"tool: called {[c['tool'] for c in last['calls']] or 'nothing'}")
+    elif not e.get("refusal"):
+        c = calls[-1]
+        ans = c["answer"]
+        if ans is None:
+            why.append(f"answer null: {(c['reason'] or '')[:90]}")
+        else:
+            for k, v in (e.get("answer") or {}).items():
+                if not isinstance(ans.get(k), (int, float)) or abs(ans[k] - v) > 0.5:
+                    why.append(f"{k}={ans.get(k)}, expected {v} (args {c['args']})")
+            if e.get("lines") and c.get("lines_used") != e["lines"]:
+                why.append(f"lines {c.get('lines_used')}, expected {e['lines']}")
+            if e.get("top") and (ans.get("items") or [{}])[0].get("group") != e["top"]:
+                why.append(f"top {(ans.get('items') or [{}])[0].get('group')}, expected {e['top']}")
+    if last["error"]:
+        why.append(f"error: {last['error'][:90]}")
+    if not last["clean"]:
+        why.append(f"number check: {last['flags'][:2]}")
+    text = plain(last["reply"])
+    for x in e.get("reply_has", []):
+        if x not in text:
+            why.append(f"reply lacks {x}")
+    for rx in e.get("reply_re", []):
+        if not re.search(rx, text, re.I):
+            why.append(f"reply lacks /{rx}/")
+    if e.get("reply_has_any") and not any(x.lower() in text.lower() for x in e["reply_has_any"]):
+        why.append(f"reply mentions none of {e['reply_has_any']}")
+    return not why, why
+
+
+def main():
+    files = sorted((HERE / "results").glob("run-*.json"))
+    path = Path(sys.argv[1]) if len(sys.argv) > 1 else files[-1]
+    data = json.loads(path.read_text(encoding="utf-8"))
+    items = {i["id"]: i for i in (json.loads(l) for l in open(HERE / "questions.jsonl", encoding="utf-8"))}
+    by_item, by_lang, fails = defaultdict(list), defaultdict(list), []
+    turns = [t for r in data["runs"] for t in r["turns"]]
+    checks = defaultdict(int)
+    for r in data["runs"]:
+        ok, why = judge(items[r["id"]]["expect"], r)
+        by_item[r["id"]].append(ok)
+        by_lang[items[r["id"]]["lang"]].append(ok)
+        for t in r["turns"]:
+            for k, v in t["check_counts"].items():
+                checks[k] += v
+        if not ok:
+            fails.append((r["id"], r["rep"], why))
+    k = data["k"]
+    n_runs = sum(len(v) for v in by_item.values())
+    p1 = sum(sum(v) for v in by_item.values()) / n_runs
+    pk = sum(all(v) and len(v) == k for v in by_item.values()) / len(by_item)
+    cost = sum(t["cost_rs"] for t in turns)
+    lat = sorted(t["latency_ms"] for t in turns)
+    st = data["stats"]
+    lines = [f"# pass^{k} on DeepSeek V4.1 Flash (Token Factory)", "",
+             f"Run `{path.name}`: {len(by_item)} questions × {k} runs, each in a fresh conversation, through the real chat "
+             f"service and MCP server.", "",
+             f"- **pass^1 {p1:.0%}** ({sum(sum(v) for v in by_item.values())} of {n_runs} runs pass)",
+             f"- **pass^{k} {pk:.0%}** ({sum(all(v) for v in by_item.values())} of {len(by_item)} questions pass every run)",
+             f"- cost ₹{cost:.2f} for {len(turns)} turns (₹{cost / len(turns):.3f} a turn); prompt tokens served from cache "
+             f"{st.get('cached_share') or 0:.0%}",
+             f"- latency per turn: median {lat[len(lat) // 2] / 1000:.1f} s, slowest {lat[-1] / 1000:.1f} s",
+             f"- figures in replies: {checks.get('ok', 0)} verified, {checks.get('bare', 0)} filled in from a bare id, "
+             f"{checks.get('uncited', 0)} uncited but equal to a fact, "
+             f"{checks.get('mismatch', 0) + checks.get('stray', 0) + checks.get('entity', 0) + checks.get('unknown', 0)} flagged", "",
+             "| question | language | runs passed |", "| --- | --- | --- |"]
+    for qid, v in by_item.items():
+        lines.append(f"| {qid} | {items[qid]['lang']} | {sum(v)} of {len(v)} |")
+    lines += ["", "By language: " + ", ".join(f"{l} {sum(v)}/{len(v)}" for l, v in sorted(by_lang.items())), ""]
+    if fails:
+        lines += ["## Failed runs", ""] + [f"- {q} #{rep}: " + "; ".join(w) for q, rep, w in fails]
+    md = "\n".join(lines) + "\n"
+    (HERE / "RESULTS.md").write_text(md, encoding="utf-8")
+    print(md)
+
+
+if __name__ == "__main__":
+    main()

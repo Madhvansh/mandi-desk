@@ -79,3 +79,19 @@ def test_loss_in_words_matches_negative_fact():
 def test_cluster_figure_that_is_not_cited_fact_is_flagged():
     r = check("Prices ranged ₹700 to ₹2,999 [A2][A3].", G)
     assert ("stray" in [f.kind for f in r.findings]) and not r.clean
+
+
+def test_cited_figure_earlier_in_clause_than_a_quoted_threshold():
+    facts = {"A53": {"value": 5, "unit": "days", "label": "days it beat home by more than ₹10/qtl", "entity": "plan"},
+             "A60": {"value": 10, "unit": "rs_per_qtl", "label": "close-call line", "entity": None}}
+    r = check("ही संपूर्ण योजना फक्त ५ दिवसांत घरच्या विक्रीपेक्षा ₹10/qtl पेक्षा जास्त पुढे राहिली [A53].", facts)
+    kinds = sorted(f.kind for f in r.findings)
+    assert kinds == ["ok", "uncited"] and r.clean
+
+def test_pair_fact_may_name_either_yard():
+    facts = {"A13": {"value": 2, "unit": "days", "label": "days the trip beat selling at Lasalgaon(Vinchur)",
+                     "entity": ["Lasalgaon(Vinchur)", "Lasalgaon"]}}
+    names = {"vinchur": "Lasalgaon(Vinchur)", "lasalgaon": "Lasalgaon", "nashik": "Nashik"}
+    assert check("That quote would have beaten selling at Vinchur on only 2 days [A13].", facts, names=names).clean
+    bad = check("At Nashik it won on 2 days [A13].", facts, names=names)
+    assert [f.kind for f in bad.findings if f.kind == "entity"] == ["entity"]

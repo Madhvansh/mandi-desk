@@ -358,15 +358,15 @@ def plan_trucks(s: Store, a: dict) -> dict:
             be = math.ceil(extra / q - 1e-9)
             t["break_even_rs_per_qtl"] = be
             t["fact_break_even"] = f.add(f"Truck {i}: {m} must pay at least this much more per quintal than "
-                                         f"{origin} to cover the trip", be, "rs_per_qtl", entity=m,
+                                         f"{origin} to cover the trip", be, "rs_per_qtl", entity=[m, origin],
                                          formula=f"ceil({num(extra)} ÷ {num(q)})")
             wins, n_m, rooms = matched(m, q, w_from, w_to)
             t["matched_wins"], t["matched_days"] = wins, n_m
             mlines = [ln for _, _, la, lh in rooms for ln in la + lh]
             t["fact_wins"] = f.add(f"Truck {i}: days in the window {m} beat {origin} by more than the trip "
-                                   f"(both reported)", wins, "days", lines=mlines, entity=m)
+                                   f"(both reported)", wins, "days", lines=mlines, entity=[m, origin])
             t["fact_matched"] = f.add(f"Truck {i}: days in the window both {m} and {origin} reported",
-                                      n_m, "days", lines=mlines, entity=m)
+                                      n_m, "days", lines=mlines, entity=[m, origin])
         trucks.append(t)
 
     ids["total"] = f.add("Plan total (value of all loads)", best.total, "rs", entity="plan",
@@ -684,7 +684,7 @@ def check_trip_quote(s: Store, a: dict) -> dict:
     for r in rows:
         r["fact"] = f.add(f"Room for freight on {dfmt(dt.date.fromisoformat(r['date']))} "
                           f"({q} qtl × ({x.destination} − {x.origin}))", r["room_rs"], "rs",
-                          lines=r["home_lines"] + r["dest_lines"], entity=x.destination)
+                          lines=r["home_lines"] + r["dest_lines"], entity=[x.origin, x.destination])
     ans = {"matched_dates": [r["date"] for r in rows], "rooms_rs": [r["room_rs"] for r in rows], "days": rows,
            "unmatched": unmatched, "quote_rs": num(quote) if quote is not None else None}
     if n == 0:
@@ -700,13 +700,13 @@ def check_trip_quote(s: Store, a: dict) -> dict:
         losses = n - wins - ties
         ans.update({"wins": wins, "ties": ties, "losses": losses, "sum_rs": num(sum(adv)),
                     "worst_rs": num(min(adv)), "best_rs": num(max(adv))})
-        f.add(f"Days the trip beat selling at {x.origin} (at this quote)", wins, "days", entity=x.destination)
-        f.add("Days it tied", ties, "days", entity=x.destination)
-        f.add("Days it lost", losses, "days", entity=x.destination)
+        f.add(f"Days the trip beat selling at {x.origin} (at this quote)", wins, "days", entity=[x.origin, x.destination])
+        f.add("Days it tied", ties, "days", entity=[x.origin, x.destination])
+        f.add("Days it lost", losses, "days", entity=[x.origin, x.destination])
         f.add("If the trip had run on every matched day: total over selling at home", sum(adv), "rs",
-              entity=x.destination)
-        f.add("Worst day", min(adv), "rs", entity=x.destination)
-        f.add("Best day", max(adv), "rs", entity=x.destination)
+              entity=[x.origin, x.destination])
+        f.add("Worst day", min(adv), "rs", entity=[x.origin, x.destination])
+        f.add("Best day", max(adv), "rs", entity=[x.origin, x.destination])
     limits = []
     if k is not None:
         if k > n:
@@ -722,19 +722,19 @@ def check_trip_quote(s: Store, a: dict) -> dict:
                 ans["max_quote_for_k_rs"] = mq
                 limits.append(mq)
                 f.add(f"Highest whole-rupee quote that still beats home on at least {k} days", mq, "rs",
-                      entity=x.destination, formula=f"must be under the {k}th largest room, {rs(boundary)}")
+                      entity=[x.origin, x.destination], formula=f"must be under the {k}th largest room, {rs(boundary)}")
     be = math.floor(sum(rooms) / n + 1e-9)
     ans["break_even_quote_rs"] = be
     f.add("Highest whole-rupee quote at which the trips together do not lose money", be, "rs",
-          entity=x.destination, formula=f"floor({rs(sum(rooms))} ÷ {n})")
+          entity=[x.origin, x.destination], formula=f"floor({rs(sum(rooms))} ÷ {n})")
     if need_total:
         limits.append(be)
     if limits:
         ans["highest_quote_rs"] = min(limits)
-        f.add("Highest quote that meets all your rules", min(limits), "rs", entity=x.destination)
+        f.add("Highest quote that meets all your rules", min(limits), "rs", entity=[x.origin, x.destination])
     prem = st.median([r / q for r in rooms])
     f.add(f"Median premium of {x.destination} over {x.origin} on matched days", prem, "rs_per_qtl",
-          entity=x.destination)
+          entity=[x.origin, x.destination])
     return {
         "answer": ans, "facts": f.items,
         "rule": (f"Room for freight on a day = {q} qtl × (net price at {x.destination} − net price at {x.origin}), "

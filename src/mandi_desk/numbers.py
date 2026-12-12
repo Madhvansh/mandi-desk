@@ -202,8 +202,11 @@ def check(reply: str, facts: dict, user_numbers: set | None = None, names: dict 
         if len(cl) == 1 and known:
             i = ids[0]
             f = known[i]
-            near = [t for t in in_scope if c0 - t.end <= 40 and t.start >= _clause_start(text, c0, commas=False)]
-            hit = next((t for t in reversed(near) if _matches(t, f)), None)
+            clause = [t for t in in_scope if t.start >= _clause_start(text, c0, commas=False)]
+            near = [t for t in clause if c0 - t.end <= 40]
+            # the cited figure may sit earlier in the clause than a threshold quoted from the fact's own label
+            # ("on only 5 days beat home by more than Rs 10/qtl [A53]"); unmatched figures stay uncited or stray
+            hit = next((t for t in reversed(clause) if _matches(t, f)), None)
             if hit is not None:
                 used.add(id(hit))
                 rep.findings.append(Finding(hit.start, c1, "ok", i, f.get("label", ""), f.get("value")))
@@ -234,9 +237,11 @@ def check(reply: str, facts: dict, user_numbers: set | None = None, names: dict 
             named = {mandi for variant, mandi in names.items() if _mentions(seg, variant)}
             for i, f in known.items():
                 ent = f.get("entity")
-                if ent and ent != "plan" and named and ent not in named:
+                about = set(ent) if isinstance(ent, (list, tuple)) else {ent} if ent and ent != "plan" else set()
+                if about and named and not (about & named):
                     rep.findings.append(Finding(c0, c1, "entity", i,
-                                                f"cited fact is about {ent}, but this clause names {', '.join(sorted(named))}"))
+                                                f"cited fact is about {' and '.join(sorted(about))}, but this clause "
+                                                f"names {', '.join(sorted(named))}"))
     for t in toks:
         if id(t) in used:
             continue
