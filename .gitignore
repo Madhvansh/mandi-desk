@@ -1,0 +1,6 @@
+data/raw/
+.env
+__pycache__/
+*.duckdb
+*.duckdb.wal
+.venv/

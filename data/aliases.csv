@@ -1,0 +1,77 @@
+alias,canonical,kind
+kanda,Onion,commodity
+kaanda,Onion,commodity
+pyaz,Onion,commodity
+pyaaz,Onion,commodity
+कांदा,Onion,commodity
+प्याज,Onion,commodity
+प्याज़,Onion,commodity
+tamatar,Tomato,commodity
+tomato,Tomato,commodity
+टमाटर,Tomato,commodity
+टोमॅटो,Tomato,commodity
+batata,Potato,commodity
+aloo,Potato,commodity
+alu,Potato,commodity
+बटाटा,Potato,commodity
+आलू,Potato,commodity
+lal,Red,variety
+lal kanda,Red,variety
+red onion,Red,variety
+लाल,Red,variety
+pol,Pole,variety
+pol kanda,Pole,variety
+पोळ,Pole,variety
+unhali,Unhali,variety
+summer,Unhali,variety
+summer onion,Unhali,variety
+उन्हाळी,Unhali,variety
+Sinnar,Sinner,market
+Kalwan,Kalvan,market
+Deola,Devala,market
+Vaijapur,Vaijpur,market
+Jalna,Jalana,market
+Nasik,Nashik,market
+Vinchur,Lasalgaon(Vinchur),market
+Niphad,Lasalgaon(Niphad),market
+Saykheda,Pimpalgaon Baswant(Saykheda),market
+Saikheda,Pimpalgaon Baswant(Saykheda),market
+Pimpalgaon,Pimpalgaon Baswant,market
+Pimpalgaon Basvant,Pimpalgaon Baswant,market
+Vani,Dindori(Vani),market
+Chandvad,Chandwad,market
+Ahmednagar,Ahilyanagar,market
+Ahmadnagar,Ahilyanagar,market
+Aurangabad,Chattrapati Sambhajinagar,market
+Chhatrapati Sambhajinagar,Chattrapati Sambhajinagar,market
+Chakan,Khed(Chakan),market
+Narayangaon,Junnar(Narayangaon),market
+Otur,Junnar(Otur),market
+Alephata,Junnar(Alephata),market
+Ghodegaon,Newasa(Ghodegaon),market
+Nevasa,Newasa,market
+Vambori,Rahuri(Vambori),market
+Bhusawal,Bhusaval,market
+Lasur,Lasur Station,market
+Manjri,Pune(Manjri),market
+Moshi,Pune(Moshi),market
+Pimpri,Pune(Pimpri),market
+Khadki,Pune(Khadiki),market
+Vashi,Mumbai-Onion & Potato Market,market
+लासलगाव,Lasalgaon,market
+लासलगांव,Lasalgaon,market
+पिंपळगाव बसवंत,Pimpalgaon Baswant,market
+पिंपलगांव बसवंत,Pimpalgaon Baswant,market
+नाशिक,Nashik,market
+मनमाड,Manmad,market
+येवला,Yeola,market
+चांदवड,Chandwad,market
+निफाड,Lasalgaon(Niphad),market
+विंचूर,Lasalgaon(Vinchur),market
+सिन्नर,Sinner,market
+उमराणे,Umrane,market
+देवळा,Devala,market
+सटाणा,Satana,market
+कळवण,Kalvan,market
+नांदगाव,Nandgaon,market
+कोपरगाव,Kopargaon,market
