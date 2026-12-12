@@ -1,4 +1,4 @@
-# docker compose up --build    then open http://localhost:8080
+# docker compose up --build    then open http://localhost:8080  (another port: MANDI_PORT=8090 docker compose up --build)
 services:
   mcp:                      # the MCP server: read-only data, no internet, no published port
     build: .
@@ -21,7 +21,7 @@ services:
     env_file:
       - path: .env
         required: false
-    ports: ["127.0.0.1:8080:8080"]
+    ports: ["127.0.0.1:${MANDI_PORT:-8080}:8080"]
     depends_on:
       mcp:
         condition: service_healthy

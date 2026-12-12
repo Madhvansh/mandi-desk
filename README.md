@@ -15,7 +15,7 @@ cp .env.example .env        # then put your key after SARVAM_API_KEY=
 docker compose up --build
 ```
 
-Open **http://localhost:8080**.
+Open **http://localhost:8080**. If that port is taken, run `MANDI_PORT=8090 docker compose up --build` and open port 8090.
 
 Without Docker (Python 3.11+): `pip install -e ".[test]"`, then `python -m mandi_desk.app`. The chat service starts the MCP server itself over stdio.
 
