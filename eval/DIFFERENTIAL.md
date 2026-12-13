@@ -24,7 +24,10 @@ Bugs in this server's tools, now fixed, each with a regression test in `tests/te
 - **The price-drop margin was in net terms although its label speaks of the price.** When the seller pays the
   4% commission, a price fall of Rs d cuts the net by Rs 0.96 d; the margin is now in price terms.
 
-- **The quote tool published a "highest quote that meets all your rules" when no quote met them.** Asked for
+## A bug the comparison missed
+
+- **Found by hand, not by the comparison (both sides agreed):** the quote tool published a "highest quote that
+  meets all your rules" when no quote met them. Asked for
   at least 4 winning days and no loss overall on Vinchur to Lasalgaon, 5 to 11 Dec, it gave ₹666, the break-even
   figure, though Lasalgaon paid more on only 3 of the 6 days, so no quote wins 4. With the two yards reversed it
   gave a break-even quote of −₹667. Each rule is now feasible, impossible or short of matched days, and the

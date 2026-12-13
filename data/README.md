@@ -14,9 +14,10 @@ Four committed files, all built once by the scripts in `scripts/`. The app never
 - **Source.** data.gov.in resource "Variety-wise Daily Market Prices Data of Commodity" (id `35985678-0d79-46b4-9ed6-6f13308a1d24`), published from Agmarknet by the Directorate of Marketing and Inspection, Ministry of Agriculture and Farmers Welfare. Licence: Government Open Data License, India (GODL-India), which allows reuse with attribution.
 - **Retrieved** 13 Dec 2026, about 02:40 IST, with:
   `DATA_GOV_IN_KEY=... python scripts/fetch_prices.py --from 2026-06-01 --to 2026-12-12`
-  The run makes one request per day and commodity. A personal key (free, from data.gov.in, My Account) is needed: the public sample key returns 10 rows per request.
+  The run asked for 12 Dec too, and got 0 rows for it: 12 Dec had not been published yet. The run makes one request per day and commodity. A personal key (free, from data.gov.in, My Account) is needed: the public sample key returns 10 rows per request.
 - **Contents.** Columns are `state, district, market, commodity, variety, grade, arrival_date, min_price, max_price, modal_price`. Prices are ₹ per quintal (100 kg). `arrival_date` is the date of the report, not a quantity. Onion has 13,134 rows, Tomato 7,953 and Potato 5,267. Every calendar day from 1 Jun to 11 Dec has rows; 12 Dec had none yet.
 - **Changes from the source.** Dates are written as YYYY-MM-DD, and spaces around text values are trimmed. No row was dropped, added or edited. Row identity is the line number in this file: the header is line 1.
+- **Paise in the modal price.** 183 onion rows carry paise in the modal price, all from two private yards: Dhule (Pratap Nana Mahale) 93 and Deola (Shri Rameshwar) 90. They are used as published.
 - **What is not in it.** Arrival quantities: Agmarknet publishes them in a separate report, and this resource does not carry them. Also missing: retail prices, payment terms, weather and forecasts.
 
 ### What we measured in it, and what the app does about each
@@ -29,11 +30,12 @@ Four committed files, all built once by the scripts in `scripts/`. The app never
    - The June ones come from two older pairs of names for the same yard, such as "Pimpalgaon APMC" and "Pimpalgaon Baswant APMC".
    - 242 of the 3,731 are the same row repeated under the same name.
    - Where the two names disagree on a day, both rows are kept and the day's median uses them.
-3. **Some mandis publish more than one row for the same day, variety and grade, with different prices.** This happens about 200 times over the period, for example two auction lots. That day's price is the median of the rows' modal prices, and the receipt lists every line used.
+3. **Some mandis publish more than one row for the same day, variety and grade, with different prices.** This happens 231 times over the period (370 times counting rows that differ only in the min or max price), for example two auction lots. That day's price is the median of the rows' modal prices, and the receipt lists every line used.
 4. **The same onion goes by different labels.**
    - In Nashik district, onion is "Unhali" (summer onion, harvested in spring and stored) from June to November.
-   - The new season's red onion appears from 22 Oct, as "Red" at Lasalgaon and most yards.
+   - At Lasalgaon the new season's red onion appears as "Red" from 22 Oct. A few other Nashik district yards published "Red" rows earlier: 18 rows before 22 Oct, the first at Satana on 15 Jun.
    - Pimpalgaon Baswant's main yard (from 2 Nov) and Nashik (from 1 Dec) label the new crop "Pole". Neither publishes a single "Red" row in the whole period.
+   - One yard used both labels: Chandanpuri (Malharshree, private) has 8 onion rows labelled "Red" and 2 labelled "Pole".
    - Field sources describe Pol as a kharif-season red onion. They differ on whether it is the main or the late kharif crop.
    - The same market committee calls it "Pole" at its main yard and "Red" at its Saykheda sub-yard.
    - **Decision (Madhvansh):** `plan_trucks` counts "Pole" as "Red" and says so in its assumptions. The reason is the label evidence above. The effect is that red onion plans include Pimpalgaon Baswant (29 km from Lasalgaon) and Nashik. `strict_variety` turns this off, and `get_prices` always shows the label as published.
@@ -46,7 +48,7 @@ Four committed files, all built once by the scripts in `scripts/`. The app never
      | --- | --- | --- | --- | --- | --- | --- | --- | --- |
      | Mandis | 1 | 5 | 8 | 5 | 5 | 1 | 3 | 1 |
 
-   - Over September to December, among red onion mandis active in the previous 30 days, 43% reported on 4 or more of 7 days and 61% on 3 or more.
+   - Over September to December, among red onion mandis within 150 road km of Lasalgaon that were active in the previous 30 days, 43% reported on 4 or more of 7 days and 62% on 3 or more.
    - **Decision (Madhvansh):** `min_reporting_days` defaults to 4. This keeps the regular reporters (19 of the 29 on 11 Dec, before adding "Pole") and leaves out the yards that report 3 days a week or less. The answer lists every left-out mandi with its count.
 6. **Lasalgaon itself is well covered.** It reported onion on 149 of the 154 days on which at least five Nashik district mandis reported.
 
@@ -70,7 +72,7 @@ Columns: `from_mandi, to_mandi, road_km, source`.
 
 - One-way driving distance over OpenStreetMap roads, from one OSRM `table` request to the public router, for all 73 × 73 pairs.
 - `source` is `osrm` for every pair. A pair OSRM cannot route would be straight-line km × 1.3, marked `approximate`; there are none.
-- The two directions can differ by a few km because of one-way roads.
+- The two directions can differ, by up to 44 km (Chandwad to Pune 281.0 km, back 237.2 km), because of one-way roads and different routes. 169 of the 2,628 pairs differ by more than 10 km. The planner uses the distance from the origin to each mandi.
 - Rebuild with `python scripts/build_distances.py`.
 
 ## aliases.csv

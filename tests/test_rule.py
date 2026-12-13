@@ -34,6 +34,20 @@ def plan(env):
     return sorted((t["mandi"], t["qtl"]) for t in env["answer"]["trucks"])
 
 def test_plan_and_totals(fx):
+    """The plan by hand. 230 qtl at home H, 100 qtl trucks, Rs 80 a km one way, 4% commission paid by the
+    seller, Rs 7 a qtl handling, the median of the 7 days 5 to 11 Dec, at most one truck per mandi.
+    Price (median) and net per qtl, net = price x 0.96 - 7:
+      H 1900 -> 1817; A 2000 -> 1913 (on 7 Dec its two rows, 1950 and 2050, give 2000);
+      D 1975 -> 1889 (its 20000 on the last day is dropped, more than 5x the trailing median);
+      E 2025 -> 1937; F 2000 -> 1913. B is left out (3 of 7 days) and C is over 150 km.
+    One truck to each mandi, net of freight:
+      A (40 km):  100 x 1913 - 80 x 40  = 1,91,300 - 3,200 = 1,88,100
+      E (84 km):  100 x 1937 - 80 x 84  = 1,93,700 - 6,720 = 1,86,980
+      F (60 km):  100 x 1913 - 80 x 60  = 1,91,300 - 4,800 = 1,86,500
+      D (100 km): 100 x 1889 - 80 x 100 = 1,88,900 - 8,000 = 1,80,900, less than 100 x 1817 = 1,81,700 at home.
+    Best plan: A and E, and the last 30 qtl at home, 30 x 1817 = 54,510.
+    Plan total 1,88,100 + 1,86,980 + 54,510 = 4,29,590. All at home 230 x 1817 = 4,17,910. Gain 11,680.
+    The one-truck limit costs 1,120: a second truck to A instead of E would add 1,88,100 - 1,86,980."""
     env = plan_trucks(fx, ARGS)
     a = env["answer"]
     assert plan(env) == [("A", 100), ("E", 100), ("H", 30)]

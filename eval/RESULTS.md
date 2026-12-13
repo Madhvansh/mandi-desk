@@ -2,6 +2,7 @@
 
 Run `run-20261213-152855-replay.json`: 20 questions × 4 runs, each in a fresh conversation, through the real chat service and MCP server. `run-20261213-152855-replay.json` is not a new model run: it judges the replies recorded in `run-20261213-152855.json` again on code cc82507 (eval/replay.py re-runs every tool call; the model's words are unchanged).
 
+- **Live: 76 of 80 runs passed** (16 of 20 questions passed every run). The same recorded replies pass 79 of 80 on the final code, after the false alarms the live run found were fixed (a replay, not a new model run).
 - **pass^1 99%** (79 of 80 runs pass)
 - **pass^4 95%** (19 of 20 questions pass every run)
 - cost ₹4.46 for 88 turns (₹0.051 a turn); prompt tokens served from cache 80%

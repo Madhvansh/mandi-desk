@@ -142,6 +142,28 @@ def combine(paths, datas) -> dict:
                       "model_ms": ms}}
 
 
+def live_lines(paths, datas, items) -> list:
+    """For a replay, the live figure first: the run named in replay_of, judged as recorded, so 79 of 80 on the
+    final code is never read as a live result."""
+    if len(paths) != 1 or not datas[0].get("replay_of"):
+        return []
+    name = Path(datas[0]["replay_of"])
+    src = next((c for c in (name, paths[0].parent / name.name, HERE / "results" / name.name) if c.exists()), None)
+    if src is None:
+        return []
+    live, d = defaultdict(list), json.loads(src.read_text(encoding="utf-8"))
+    for r in d["runs"]:
+        live[r["id"]].append(judge(items[r["id"]]["expect"], r)[0])
+    rep = defaultdict(list)
+    for r in datas[0]["runs"]:
+        rep[r["id"]].append(judge(items[r["id"]]["expect"], r)[0])
+    n, ok = sum(len(v) for v in live.values()), sum(sum(v) for v in live.values())
+    return [f"- **Live: {ok} of {n} runs passed** ({sum(all(v) and len(v) == d['k'] for v in live.values())} of "
+            f"{len(live)} questions passed every run). The same recorded replies pass {sum(sum(v) for v in rep.values())} "
+            f"of {sum(len(v) for v in rep.values())} on the final code, after the false alarms the live run found were "
+            f"fixed (a replay, not a new model run)."]
+
+
 def main():
     files = sorted((HERE / "results").glob("run-*.json"))
     paths = [Path(a) for a in sys.argv[1:]] or [files[-1]]
@@ -174,6 +196,7 @@ def main():
              + "".join(f" `{p.name}` is not a new model run: it judges the replies recorded in `{d['replay_of']}` again on "
                        f"code {d['replay_commit']} (eval/replay.py re-runs every tool call; the model's words are unchanged)."
                        for p, d in zip(paths, datas) if d.get("replay_of")), "",
+             *live_lines(paths, datas, items),
              f"- **pass^1 {p1:.0%}** ({sum(sum(v) for v in by_item.values())} of {n_runs} runs pass)",
              f"- **pass^{k} {pk:.0%}** ({sum(all(v) for v in by_item.values())} of {len(by_item)} questions pass every run)",
              f"- cost ₹{cost:.2f} for {len(turns)} turns (₹{cost / len(turns):.3f} a turn); prompt tokens served from cache "

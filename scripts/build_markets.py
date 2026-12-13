@@ -2,7 +2,8 @@
 
 Why the mapping exists (measured on the fetched data, 13 Dec 2026): Agmarknet renamed every market
 in August 2026 ("Lasalgaon APMC" -> "APMC Lasalgaon"; Chandwad appears under three names) and
-published both names from 1 Aug to 2 Sep (2,562 identical row pairs). Grouping by the raw name would
+published both names from 1 Aug to 2 Sep (2,547 identical row pairs of the "APMC X" / "X APMC" kind; in all,
+3,731 rows identical apart from the name collapse, see data/README.md). Grouping by the raw name would
 split one mandi into two that each report half the days, and double-count August.
 Sub-yards are separate auctions in separate towns and stay separate mandis; they are geocoded by the
 town in brackets ("Lasalgaon(Niphad)" -> Niphad), never by the parent name.
