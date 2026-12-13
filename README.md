@@ -25,7 +25,7 @@ Without Docker (Python 3.11+): `pip install -e ".[test]"`, then `python -m mandi
 python -m pytest -q                                  # or: docker compose run --rm chat python -m pytest -q
 ```
 
-The tests need no key and no network. `tests/test_rule.py` checks the truck rule on a small input you can check by hand. `tests/test_tools.py` checks each tool's answer against known rows of the CSV.
+The 441 tests need no key and no network. `tests/test_rule.py` checks the truck rule on a small input you can check by hand. `tests/test_tools.py` checks each tool's answer against known rows of the CSV. `tests/test_brief_law.py` checks brief sentences mechanically: the chat service names no tool, never touches the data, and sends every tool result back to the model.
 
 ## Three questions to try
 
@@ -45,15 +45,29 @@ The plan:
 - **Money:** the plan is worth ₹3,50,964 against ₹3,34,880 for selling everything at Lasalgaon, so ₹16,084 more. The one-truck-per-mandi rule costs ₹2,828.
 - **Defaults** (each one shown in the reply): truck ₹80 per km; handling ₹7 a quintal; commission paid by the buyer; the latest price in the 7 days to 11 Dec; "Pole" onion counted as Red.
 - **Scope:** the tool compares every mandi within 150 km that reported on at least 4 of those 7 days, and explains each one it left out.
+- **Is the rule any good?** Beside the plan, the tool replays the same rule on the last 60 days, using only prices known the day before. For one full truck from Lasalgaon, it went out on 13 of 34 decision days and beat home by more than ₹10 a quintal on 6; averaged over the 31 days with a result (a day at home counts as zero), it made ₹3.39 a quintal less than selling at home. The whole plan, replayed over 32 days, would have made ₹2,16,918 less. The page draws each replayed day as a coloured cell.
 
 **3. A question the data can't answer.** *How many quintals of onion arrived at Lasalgaon yesterday?*
 The data holds prices, not arrival quantities. The app checks what the data covers, says so, and offers that day's prices instead.
+
+**Also try a transporter's quote.** *A transporter quotes ₹1,400 for the whole trip to take 20 quintals of red onion from Vinchur to Lasalgaon. Over 5 to 11 Dec 2026, on how many days would that trip have beaten selling at Vinchur?* On 2 of the 6 days both yards reported. The break-even quote over those days is ₹666.
 
 ## How to check an answer
 
 - **Live check:** every figure in a reply carries a fact id such as `[A3]`, meaning fact 3 of tool call A. Before the reply is shown, the service matches each figure to the tool's facts. A verified figure shows green and links to its row; a figure that is not among the facts shows red.
 - **Receipt:** under each reply you get the tool call and its arguments, the rule applied, the assumptions, what was left out and why, and the CSV line numbers with a `sed` command to print them.
+- **Card:** beside the reply, the tool's own answer as a table (the trucks, or each day of a quote), with the track record drawn day by day. Every number on a card is a tool fact, so it can't carry a model's mistake. A truck plan also gives a message for the drivers to copy or open in WhatsApp.
 - **Excel download:** its formulas point at the source rows. Change the truck cost on the Inputs sheet and the plan total recomputes in the spreadsheet itself.
+- **Second implementation:** `checker/` recomputes each answer separately, in pandas, from the same inputs. When pandas is installed, the receipt shows whether the two agree.
+
+## Voice
+
+The manager can speak the question in Marathi, Hindi or English (the microphone button), using Sarvam Saaras v4. The recogniser is biased toward the yard names people say around Nashik, such as Sinnar, Vinchur and Pimpalgaon Baswant; the MCP server provides them as a resource. The transcript goes into the box to be checked before asking, because a misheard quantity would change the answer. **Listen** reads the checked reply aloud with Sarvam Bulbul v4-flash, without the fact ids. It shows its price first: speech costs about 25 times a chat turn. Voice uses the same key.
+
+## How we know it works
+
+- **Repeatability on the real model** ([eval/RESULTS.md](eval/RESULTS.md)): 13 questions in English, Hindi and Marathi (a typo, a unit swap, a follow-up, a question the data can't answer), each run 4 times in a fresh conversation. 49 of the 52 runs passed, and 12 of the 13 questions passed every time; the 13th hit Token Factory's request limit, which the client now handles. Of the figures in the replies, 438 matched a fact and 3 were flagged. Cost ₹2.71, about ₹0.05 a turn, with 81% of prompt tokens served from cache. Rerun: `python eval/run.py --k 4`.
+- **Two implementations** ([eval/DIFFERENTIAL.md](eval/DIFFERENTIAL.md)): a second agent wrote `checker/` from the specification and the CSVs alone, without seeing this code. On 684 real-data questions over all tools, the two agree on 681, across 7,832 compared numbers. The disagreements it found were four bugs in ours, now fixed with tests. The 3 left are one difference of definition (which district Kalyan belongs to). Rerun: `python scripts/differential.py` (needs pandas).
 
 ## Layout
 
@@ -61,6 +75,10 @@ The data holds prices, not arrival quantities. The app checks what the data cove
 - `src/mandi_desk/rule.py`, `solver.py`: the truck plan. It is exact: it picks the best placement of the loads under the per-mandi limit, and gives the runner-up plan and how far each price can fall before the plan changes.
 - `src/mandi_desk/chat.py`: the chat service, an MCP client on Token Factory. It names no tool: everything it knows comes from discovery.
 - `src/mandi_desk/numbers.py`: the number check.
+- `src/mandi_desk/cards.py`, `sheets.py`: what the page draws and what the Excel file holds, described by the server so the page stays generic.
+- `src/mandi_desk/speech.py`: voice (Saaras v4 and Bulbul v4-flash).
+- `src/mandi_desk/agree.py`, `checker/`: the second implementation and the comparison.
+- `eval/`: the repeatability run and the two-implementation comparison.
 - `static/`: the page.
 - `data/`: the CSVs and how they were fetched (`scripts/`).
-- [DESIGN.md](DESIGN.md): the design note. `transcripts/`: the coding-agent sessions.
+- [DESIGN.md](DESIGN.md): the design note. [transcripts/](transcripts/README.md): the coding-agent sessions, with an index of the decisions; `scripts/scrub_transcripts.py` removes credentials and personal details from them.
