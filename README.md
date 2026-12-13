@@ -31,6 +31,7 @@ The 466 tests need no key and no network. `tests/test_rule.py` checks the truck 
 
 **1. A lookup.** *What did red onion fetch at Lasalgaon on 10 Dec 2026?*
 The modal price was ₹2,300 a quintal, with a range of ₹700 to ₹2,880. This comes from line 26148 of `data/prices.csv`: `sed -n '26148p' data/prices.csv`.
+Change the date to 10 Nov 2026 and the answer is no: Lasalgaon reported nothing from 5 to 12 Nov, around Diwali. The reply says so, gives its last and next report (4 and 13 Nov), and names the nearest yards that reported that day.
 
 **2. A rule and a recommendation.** *I have 160 quintals of red onion at Lasalgaon and our trucks carry 70 quintals. At most one truck per mandi, within 150 km. Where should each truck go, and how much more do we make than selling everything at Lasalgaon?*
 
@@ -55,7 +56,7 @@ The data holds prices, not arrival quantities. The app checks what the data cove
 
 ## How to check an answer
 
-- **Live check:** every figure in a reply carries a fact id such as `[A3]`, meaning fact 3 of tool call A. Before the reply is shown, the service matches each figure to the tool's facts, and reads the words around a loss. A verified figure shows green and links to its row. A figure that is not among the facts shows red, and so does one whose words contradict its fact, such as a loss described as a gain.
+- **Live check:** every figure in a reply carries a fact id such as `[A3]`, meaning fact 3 of tool call A. Before the reply is shown, the service matches each figure to the tool's facts, and reads the words around a loss. A verified figure shows green and links to its row. A figure that is not among the facts shows red, and so does one whose words contradict its fact, such as a loss described as a gain. When a tool says no, its reason is a fact too, so a reply that explains a no is checked the same way.
 - **Receipt and card:** under each reply, the tool call and its arguments, the rule, the assumptions, what was left out, and the CSV line numbers with a `sed` command to print them. Beside it, the tool's own answer as a table, built from facts only.
 - **Excel download:** its formulas point at the source rows. Change the truck cost on the Inputs sheet and the plan total recomputes in the spreadsheet itself.
 - **Second implementation:** `checker/` recomputes each answer separately, in pandas.

@@ -19,7 +19,7 @@ TTS_MAX_CHARS = 1000
 VOICES = {"hi-IN": "aparna_hi_customer", "mr-IN": "ishita_mr_conversational", "en-IN": "simran_en_customer"}
 MARATHI = re.compile(r"(आहे|आणि|नाही|च्या|मध्ये|किती|पाठव|गाडी|विक|दिवस|जास्त|सगळ|झाली|होती|होता)")
 HINDI = re.compile(r"(है|और|नहीं|का |की |के |में|कितना|भेज|ट्रक|बेच|दिन|ज़्यादा|ज्यादा|था|थी)")
-CITE = re.compile(r"\s*\[[A-Z]{1,2}\d{1,3}\]")
+CITE = re.compile(r"\s*\[[A-Z]{1,2}\d{0,3}\]")
 
 
 def guess_language(text: str) -> str:

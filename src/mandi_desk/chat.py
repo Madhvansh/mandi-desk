@@ -259,6 +259,7 @@ class Desk:
                     is_error=is_error)
         for f in env.get("facts", []) or []:
             c.facts[f"{L}{f['id']}"] = f
+        c.user_nums |= numbers.arg_numbers(args)
         c.calls.append(call)
         self.stats["tool_calls"][name] = self.stats["tool_calls"].get(name, 0) + 1
         self.stats["tool_ms"].setdefault(name, []).append(ms)

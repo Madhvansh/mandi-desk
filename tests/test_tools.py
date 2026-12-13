@@ -147,8 +147,9 @@ def test_an_absent_variety_is_a_fact_not_a_silent_swap(real):
 
 def test_a_refusal_points_to_the_nearest_yards_that_reported(real):
     """Brief B27 changes one detail of an example. Tomato at Lasalgaon (an onion-only yard) and Lasalgaon on 10 Nov
-    (shut for Diwali, 5 to 12 Nov) have no rows; the refusal says so and names the nearest yards that did report,
-    nearest by road first, so the next question has somewhere to go. Names only: no figure the reply could not cite."""
+    (no reports from 5 to 12 Nov, the Diwali gap) have no rows; the refusal says so and names the nearest yards that
+    did report, nearest by road first, so the next question has somewhere to go. The reason is the refusal's one
+    fact, so a reply can cite it."""
     r = get_prices(real, {"commodity": "Tomato", "market": "Lasalgaon", "date": "2026-12-10"})
     assert r["answer"] is None
     assert r["reason"].startswith("Lasalgaon reports no Tomato at all in this data (it reports Onion); the nearest "
@@ -157,4 +158,4 @@ def test_a_refusal_points_to_the_nearest_yards_that_reported(real):
     assert r["reason"].startswith("Lasalgaon has no Onion rows on 10 Nov 2026 (last report before: 4 Nov 2026, "
                                   "next after: 13 Nov 2026); the nearest mandis that reported Onion on 10 Nov 2026: "
                                   "Lasalgaon(Vinchur)")
-    assert r["facts"] == []
+    assert [(f["id"], f["unit"], f["value"]) for f in r["facts"]] == [("1", "text", r["reason"])]

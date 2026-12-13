@@ -7,6 +7,10 @@
 - Any other figure is neutral if it equals a fact value ("not cited"), ignored if it is the
   user's own number, a date or a truck ordinal, and red ("not from the data") otherwise.
 - The entity check: a citation whose clause names a different mandi than the fact's own is red.
+- A tool's own words are facts too (unit "text": a refusal's reason, a note on the data). A figure cited to one
+  must appear in those words; a citation of one after a clause with no figure is a source and nothing is filled in.
+  Known limit: a figure in the tool's words is matched by its value, currency and unit, not by what it counts.
+- "[B]", a call cited as a whole, cites every fact of call B, like a cluster.
 """
 from __future__ import annotations
 
@@ -15,12 +19,12 @@ import unicodedata
 from dataclasses import dataclass, field
 
 DEV = str.maketrans("०१२३४५६७८९", "0123456789")
-CITE = re.compile(r"\[([A-Z]{1,2})(\d{1,3})\]")
+CITE = re.compile(r"\[([A-Z]{1,2})(\d{1,3})?\]")     # [A3] a fact; [A] the whole call
 NUM = re.compile(
     r"(?P<cur>₹|Rs\.?\s?|INR\s?|रु\.?\s?|रुपये\s?)?"
     r"(?P<num>(?<![\w.])\d{1,3}(?:,\d{2,3})+(?:\.\d+)?|(?<![\w.,])\d+(?:\.\d+)?)"
     r"(?P<scale>\s?(?:lakh|lac|लाख|crore|cr|करोड़|करोड|k\b|thousand|हज़ार|हजार))?"
-    r"(?P<unit>\s?(?:/\s?(?:qtl|quintal|q)\b|per\s+(?:quintal|qtl)|प्रति\s?क्विंटल|/क्विंटल|qtl|quintals?|क्विंटल|km|किमी|कि\.मी\.|%|days?|दिन|दिवस))?",
+    r"(?P<unit>\s?-?\s?(?:/\s?(?:qtl|quintal|q)\b|per\s+(?:quintal|qtl)|प्रति\s?क्विंटल|/क्विंटल|qtl|quintals?|क्विंटल|km|किमी|कि\.मी\.|%|days?|दिन|दिवस))?",
     re.IGNORECASE)
 SCALE = {"lakh": 1e5, "lac": 1e5, "लाख": 1e5, "crore": 1e7, "cr": 1e7, "करोड़": 1e7, "करोड": 1e7,
          "k": 1e3, "thousand": 1e3, "हज़ार": 1e3, "हजार": 1e3}
@@ -52,7 +56,7 @@ class Token:
 class Finding:
     start: int
     end: int
-    kind: str            # ok, mismatch, unknown, bare, uncited, stray, entity, direction
+    kind: str            # ok, mismatch, unknown, bare, source, cluster, uncited, stray, entity, direction
     fact: str | None = None
     message: str = ""
     value: object = None
@@ -75,6 +79,9 @@ class Report:
 
 FLAGS = ("mismatch", "unknown", "stray", "entity", "direction")
 MINUS = "-−–"
+# A zero said in words. With one, the figures in a cited zero fact's own label ("Days in the 7 days to 11 Nov that
+# Lasalgaon reported Red Onion" = 0) are the label's, not its value: "no Red price in the 7 days to 11 Nov [A1]".
+NEGATION = re.compile(r"\b(no|not|none|zero|nil|never|without)\b|n't|नहीं|नही|नाही|शून्य", re.IGNORECASE)
 # Words that say which way a difference goes. A figure that equals a negative fact (a loss against selling at home)
 # but is written without a minus is read by its own words: gain words and no loss word contradict the fact. Measured
 # on the 186 replies recorded in eval runs: 86 such figures, all worded as losses, none flagged. Known limit: a
@@ -103,7 +110,7 @@ def _tokens(text: str) -> list[Token]:
         if scale:
             k = SCALE.get(scale, SCALE.get(scale.rstrip("."), 1))
             v, tol = v * k, tol * k
-        unit_raw = (m.group("unit") or "").strip().casefold()
+        unit_raw = (m.group("unit") or "").strip().lstrip("-").strip().casefold()     # "7-day" reads as 7 days
         if unit_raw.startswith(("km", "कि")):
             unit = "km"
         elif unit_raw.startswith("%"):
@@ -164,7 +171,45 @@ def fmt_value(f: dict) -> str:
     return str(v)
 
 
+_WORDS: dict = {}
+
+
+def _word_tokens(s: str) -> list:
+    """The figures in a tool's own words, with the word after each; dates and ordinals left out."""
+    got = _WORDS.get(s)
+    if got is None:
+        got = [(w, _next_word(s, w)) for w in _tokens(s) if not _is_date_or_ordinal(s, w)]
+        if len(_WORDS) > 4096:
+            _WORDS.clear()
+        _WORDS[s] = got
+    return got
+
+
+def _next_word(text: str, t: Token) -> str:
+    m = re.match(r"\s*([^\s\d.,;:!?()\[\]]+)", text[t.end:])
+    return m.group(1).casefold() if m else ""
+
+
+def _in_words(t: Token, f: dict, text: str | None = None) -> bool:
+    """The figure appears in a text fact with the same value, currency and unit. With text (the reply), the figure
+    is not cited: it must also carry a unit or be followed by the same word as in the tool's words, so "3 trucks"
+    is not excused by a note's "0 to 3 Nashik mandis"."""
+    if f.get("unit") != "text" or not isinstance(f.get("value"), str):
+        return False
+    for w, nxt in _word_tokens(f["value"]):
+        if w.rupee != t.rupee or abs(w.value - t.value) > max(w.tol, t.tol) + 1e-9:
+            continue
+        if text is None:                 # cited: the units must agree where both are written ("2 of those days")
+            if not (w.unit and t.unit and w.unit != t.unit):
+                return True
+        elif w.unit == t.unit and (t.unit or t.rupee or (nxt and _next_word(text, t) == nxt)):
+            return True
+    return False
+
+
 def _matches(t: Token, f: dict) -> bool:
+    if f.get("unit") == "text":
+        return _in_words(t, f)
     fv = f.get("value")
     if not isinstance(fv, (int, float)):
         return False
@@ -223,6 +268,13 @@ def check(reply: str, facts: dict, user_numbers: set | None = None, names: dict 
     rep = Report()
     used: set = set()
     cites = list(CITE.finditer(text))
+    by_call: dict = {}
+    for k in facts:
+        m = re.fullmatch(r"([A-Z]{1,2})(\d+)", k)
+        if m:
+            by_call.setdefault(m.group(1), []).append(k)
+    for v in by_call.values():
+        v.sort(key=lambda k: int(re.sub(r"\D", "", k)))
     clusters, cur = [], []
     for m in cites:
         if cur and re.fullmatch(r"[\s,]*", text[cur[-1].end():m.start()]):
@@ -238,13 +290,21 @@ def check(reply: str, facts: dict, user_numbers: set | None = None, names: dict 
         c0, c1 = cl[0].start(), cl[-1].end()
         scope0 = max(prev_end, _sentence_start(text, c0))
         prev_end = c1
-        ids = [m.group(1) + m.group(2) for m in cl]
-        known = {i: facts[i] for i in ids if i in facts}
-        for m, i in zip(cl, ids):
-            if i not in facts:
+        written = [m.group(1) + (m.group(2) or "") for m in cl]
+        ids = []
+        for m, i in zip(cl, written):
+            if m.group(2) is None:            # [B]: the whole call
+                if by_call.get(i):
+                    ids += by_call[i]
+                else:
+                    rep.findings.append(Finding(m.start(), m.end(), "unknown", i, f"[{i}] is not a tool call with facts in this conversation"))
+            elif i in facts:
+                ids.append(i)
+            else:
                 rep.findings.append(Finding(m.start(), m.end(), "unknown", i, f"[{i}] is not a fact from this conversation"))
+        known = {i: facts[i] for i in ids}
         in_scope = [t for t in toks if t.start >= scope0 and t.end <= c0 and id(t) not in used]
-        if len(cl) == 1 and known:
+        if len(cl) == 1 and cl[0].group(2) is not None and known:
             i = ids[0]
             f = known[i]
             clause = [t for t in in_scope if t.start >= _clause_start(text, c0, commas=False)]
@@ -255,15 +315,25 @@ def check(reply: str, facts: dict, user_numbers: set | None = None, names: dict 
             if hit is not None:
                 used.add(id(hit))
                 rep.findings.append(Finding(hit.start, c1, "ok", i, f.get("label", ""), f.get("value")))
+            elif (near and f.get("value") == 0 and NEGATION.search(text[_clause_start(text, c0, commas=False):c0])
+                  and all(_in_words(t, {"unit": "text", "value": f.get("label") or ""}) for t in near)):
+                for t in near:
+                    used.add(id(t))
+                    rep.findings.append(Finding(t.start, t.end, "uncited", None, f"from the label of [{i}]"))
+                rep.findings.append(Finding(cl[0].start(), c1, "source", i, f"{f.get('label')}: 0"))
             elif near:
                 t = near[-1]
                 used.add(id(t))
                 fv = f.get("value")
-                if isinstance(fv, (int, float)) and t.rupee and UNIT_KIND.get(f.get("unit"), "") != "rs":
+                if f.get("unit") == "text":
+                    msg = f"[{i}] is the tool's own words ({f.get('label')}), and they do not state {text[t.start:t.end].strip()}"
+                elif isinstance(fv, (int, float)) and t.rupee and UNIT_KIND.get(f.get("unit"), "") != "rs":
                     msg = f"[{i}] is {f.get('label')} ({fmt_value(f)}), not a rupee amount"
                 else:
                     msg = f"does not match [{i}] = {fmt_value(f)}"
                 rep.findings.append(Finding(t.start, c1, "mismatch", i, msg))
+            elif f.get("unit") == "text":     # a claim backed by the tool's own words: a source, never filled in
+                rep.findings.append(Finding(cl[0].start(), c1, "source", i, f"{f.get('label')}: {f.get('value')}"))
             else:
                 rep.findings.append(Finding(cl[0].start(), c1, "bare", i, fmt_value(f), f.get("value")))
         elif known:
@@ -274,13 +344,15 @@ def check(reply: str, facts: dict, user_numbers: set | None = None, names: dict 
                     used.add(id(t))
                     matched_any = True
                     rep.findings.append(Finding(t.start, t.end, "ok", fid, known[fid].get("label", ""), known[fid].get("value")))
-            rep.findings.append(Finding(c0, c1, "cluster", ",".join(ids), "" if matched_any else "no figure before these citations"))
+            rep.findings.append(Finding(c0, c1, "cluster", ",".join(written), "" if matched_any else "no figure before these citations"))
         # entity check: a cited fact about one mandi, in a clause that names only other mandis
         if names:
             seg_start = _clause_start(text, c0, commas=True) if len(cl) == 1 else scope0
             seg = text[seg_start:c0].casefold()
             named = {mandi for variant, mandi in names.items() if _mentions(seg, variant)}
             for i, f in known.items():
+                if i not in written:          # a call cited as a whole ([B]) names no one fact's mandi
+                    continue
                 ent = f.get("entity")
                 about = set(ent) if isinstance(ent, (list, tuple)) else {ent} if ent and ent != "plan" else set()
                 if about and named and not (about & named):
@@ -292,8 +364,10 @@ def check(reply: str, facts: dict, user_numbers: set | None = None, names: dict 
             continue
         if any(abs(t.value - u) <= t.tol + 1e-9 for u in user_numbers):
             continue
-        if any(_matches(t, f) for f in facts.values()):
+        if any(_matches(t, f) for f in facts.values() if f.get("unit") != "text"):
             rep.findings.append(Finding(t.start, t.end, "uncited", None, "equals a fact but is not cited"))
+        elif any(_in_words(t, f, text) for f in facts.values()):
+            rep.findings.append(Finding(t.start, t.end, "uncited", None, "stated in a tool's own words but not cited"))
         else:
             rep.findings.append(Finding(t.start, t.end, "stray", None, "not from the data"))
     rep.findings.sort(key=lambda f: (f.start, f.end))
@@ -311,3 +385,9 @@ def _mentions(seg: str, variant: str) -> bool:
 
 def user_numbers(text: str) -> set:
     return {t.value for t in _tokens(text)}
+
+
+def arg_numbers(args: dict) -> set:
+    """The numbers a tool call was given (a window the model widened to 30 days, the user's 160 quintals). The
+    receipt shows them as the call's inputs, so a reply may repeat them, as it may the user's own numbers."""
+    return {float(v) for v in (args or {}).values() if isinstance(v, (int, float)) and not isinstance(v, bool)}

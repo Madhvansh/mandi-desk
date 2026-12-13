@@ -57,9 +57,15 @@ class Facts:
 
 
 def null(reason: str, inputs: dict, **extra) -> dict:
+    """No answer. The reason is a fact too, in the tool's own words, so a reply can cite it and the number check
+    can hold every figure the reply takes from it to those words."""
     env = {"answer": None, "reason": reason, "facts": [], "rule": "", "assumptions": [],
            "inputs": inputs, "coverage": "", "excluded": []}
     env.update(extra)
+    facts = list(env["facts"])
+    facts.append({"id": str(len(facts) + 1), "label": "Why there is no answer (the tool's own words)",
+                  "value": reason, "unit": "text"})
+    env["facts"] = facts
     return env
 
 
@@ -240,6 +246,7 @@ def plan_trucks(s: Store, a: dict) -> dict:
                                                    "(check_trip_quote) to include it"})
         elif k <= max_km:
             reach.append(m)
+    reach[1:] = sorted(reach[1:], key=lambda m: (s.km[(origin, m)], m))     # nearest first, one order every run
     n_far = sum(1 for m, i in s.mandis.items() if i["lat"] is not None and m != origin
                 and s.km.get((origin, m), 0) > max_km)
     x.variety(reach, w_from, w_to)
@@ -463,6 +470,15 @@ def plan_trucks(s: Store, a: dict) -> dict:
     fp_ids["no_report"] = f.add("Track record (full plan): days a destination did not report", fp["no_report"], "days")
     fp_ids["total"] = f.add("Track record (full plan): total gain over selling everything at home, on days with "
                             "reports", fp["total_gain_rs"], "rs")
+    # several loads to one mandi (home takes any number): stated here, or the reply adds them up itself
+    # ("the remaining 90 qtl stay at Lasalgaon", from 70 + 20, in an eval run)
+    for m, q in by_mandi.items():
+        n_loads = sum(1 for mm in best.assign if mm == m)
+        if n_loads > 1:
+            where = f"sold at {origin} (home)" if m == origin else f"to {m}"
+            f.add(f"Quintals {where}, all {n_loads} loads together", q, "qtl", entity=m)
+            f.add(f"Value of the {n_loads} loads {where} together",
+                  sum(value(mm, qq) for mm, qq in zip(best.assign, loads) if mm == m), "rs", entity=m)
 
     excl_rows = s.excluded_rows(c, reach, w_from, w_to)
     excluded_out = excluded + [{"line": r["line"], "mandi": r["mandi"], "reason": r["reason"]} for r in excl_rows]
@@ -894,7 +910,7 @@ def check_trip_quote(s: Store, a: dict) -> dict:
            "unmatched": unmatched, "quote_rs": num(quote) if quote is not None else None}
     if n == 0:
         seen = {m: s.q("SELECT variety, count(DISTINCT d) FROM rows WHERE mandi = ? AND commodity = ? AND d BETWEEN ? AND ? "
-                       "GROUP BY 1 ORDER BY 2 DESC", [m, x.c, d_from, d_to]) for m in (x.origin, x.destination)}
+                       "GROUP BY 1 ORDER BY 2 DESC, 1", [m, x.c, d_from, d_to]) for m in (x.origin, x.destination)}
         parts = []
         for m, got in seen.items():
             if got:
