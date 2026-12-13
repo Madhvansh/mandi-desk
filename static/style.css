@@ -24,7 +24,7 @@ td.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap
 form { position:fixed; bottom:0; left:0; right:0; display:flex; gap:8px; padding:10px 14px; background:var(--bg); border-top:1px solid var(--line); }
 textarea { flex:1; font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:10px; background:var(--card); color:var(--ink); resize:vertical; }
 button { font:inherit; padding:8px 16px; border:0; border-radius:10px; background:var(--acc); color:#fff; cursor:pointer; } button[disabled] { opacity:.5; }
-footer { position:fixed; top:14px; right:18px; font-size:12px; color:var(--mute); } footer a { color:var(--mute); }
+footer { position:absolute; top:14px; right:18px; font-size:12px; color:var(--mute); } footer a { color:var(--mute); }
 .agree { font-size:12px; padding:2px 6px; border-radius:6px; border:1px solid var(--line); margin-left:6px; }
 #mic { background:transparent; border:1px solid var(--line); color:var(--ink); padding:8px 12px; } #mic.on { background:var(--bad); color:#fff; border-color:var(--bad); }
 .listen { margin-top:8px; font-size:13px; padding:4px 10px; background:transparent; color:var(--acc); border:1px solid var(--line); }
