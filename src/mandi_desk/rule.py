@@ -473,6 +473,15 @@ def plan_trucks(s: Store, a: dict) -> dict:
     fp_ids["no_report"] = f.add("Track record (full plan): days a destination did not report", fp["no_report"], "days")
     fp_ids["total"] = f.add("Track record (full plan): total gain over selling everything at home, on days with "
                             "reports", fp["total_gain_rs"], "rs")
+    # several loads to one mandi (home takes any number): stated here, or the reply adds them up itself
+    # ("the remaining 90 qtl stay at Lasalgaon", from 70 + 20, in an eval run)
+    for m, q in by_mandi.items():
+        n_loads = sum(1 for mm in best.assign if mm == m)
+        if n_loads > 1:
+            where = f"sold at {origin} (home)" if m == origin else f"to {m}"
+            f.add(f"Quintals {where}, all {n_loads} loads together", q, "qtl", entity=m)
+            f.add(f"Value of the {n_loads} loads {where} together",
+                  sum(value(mm, qq) for mm, qq in zip(best.assign, loads) if mm == m), "rs", entity=m)
 
     excl_rows = s.excluded_rows(c, reach, w_from, w_to)
     excluded_out = excluded + [{"line": r["line"], "mandi": r["mandi"], "reason": r["reason"]} for r in excl_rows]

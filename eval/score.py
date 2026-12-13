@@ -36,6 +36,10 @@ def judge(e: dict, run: dict):
                 why.append(f"lines {c.get('lines_used')}, expected {e['lines']}")
             if e.get("top") and (ans.get("items") or [{}])[0].get("group") != e["top"]:
                 why.append(f"top {(ans.get('items') or [{}])[0].get('group')}, expected {e['top']}")
+    if e.get("answer_null") and calls:          # the changed detail must be refused ("first": the first call;
+        c = calls[0] if e["answer_null"] == "first" else calls[-1]    # the model may then widen a window, saying so)
+        if c["answer"] is not None:
+            why.append("the tool answered; expected a refusal")
     if last["error"]:
         why.append(f"error: {last['error'][:90]}")
     if not last["clean"]:
@@ -73,7 +77,7 @@ def notes() -> dict:
 
 
 def trace_dirs(paths):
-    ds = [p.parent / p.name.replace("run-", "traces-").replace(".json", "") for p in paths]
+    ds = [p.parent / p.name.replace("run-", "traces-").replace("-replay", "").replace(".json", "") for p in paths]
     return ds if all(d.is_dir() for d in ds) else []
 
 
@@ -162,7 +166,10 @@ def main():
     lines = [f"# pass^{k} on DeepSeek V4.1 Flash (Token Factory)", "",
              f"Run{'s' if len(paths) > 1 else ''} {', '.join(f'`{p.name}`' for p in paths)}: {len(by_item)} questions × {k} runs, "
              f"each in a fresh conversation, through the real chat service and MCP server."
-             + (" These runs ask different questions; the run table below notes the code each ran on." if len(paths) > 1 else ""), "",
+             + (" These runs ask different questions; the run table below notes the code each ran on." if len(paths) > 1 else "")
+             + "".join(f" `{p.name}` is not a new model run: it judges the replies recorded in `{d['replay_of']}` again on "
+                       f"code {d['replay_commit']} (eval/replay.py re-runs every tool call; the model's words are unchanged)."
+                       for p, d in zip(paths, datas) if d.get("replay_of")), "",
              f"- **pass^1 {p1:.0%}** ({sum(sum(v) for v in by_item.values())} of {n_runs} runs pass)",
              f"- **pass^{k} {pk:.0%}** ({sum(all(v) for v in by_item.values())} of {len(by_item)} questions pass every run)",
              f"- cost ₹{cost:.2f} for {len(turns)} turns (₹{cost / len(turns):.3f} a turn); prompt tokens served from cache "
@@ -186,7 +193,10 @@ def main():
         d = json.loads(fp.read_text(encoding="utf-8"))
         ok, n, allok, nq, c = summary(d, items)
         note = run_notes.get(fp.stem[4:], {}).get("text")
-        lines.append(f"| {fp.stem[4:]} | {d.get('commit', 'before run.py recorded commits')}{' (' + note + ')' if note else ''} | "
+        code = d.get("commit", "before run.py recorded commits")
+        if d.get("replay_of"):          # eval/replay.py: the recorded replies, judged again on later code, no model call
+            code = f"{d['replay_commit']}, replaying {d['replay_of']} (no model call)"
+        lines.append(f"| {fp.stem[4:]} | {code}{' (' + note + ')' if note else ''} | "
                      f"{d['k']} | {ok} of {n} | {allok} of {nq} | ₹{c:.2f} |")
     md = "\n".join(lines) + "\n"
     (HERE / "RESULTS.md").write_text(md, encoding="utf-8")

@@ -65,6 +65,7 @@ def conversation(real, texts, calls):
     for n, (tool, args) in enumerate(calls):
         e = TOOLS[tool](real, {k: v for k, v in args.items() if v is not None})
         envs.append(e)
+        user |= numbers.arg_numbers(args)                    # as the chat service does
         for f in e["facts"]:
             facts["ABC"[n] + f["id"]] = f
     return facts, user, envs
@@ -130,3 +131,51 @@ def test_the_mandi_list_and_the_refusal_list_have_one_order(real):
     assert named[0] == "Lasalgaon(Vinchur)"
     km = [real.km[("Lasalgaon", m)] for m in named]
     assert km == sorted(km)
+
+
+def test_the_eval_runs_on_the_11_nov_plan_now_pass(real):
+    """Run 20261213-123903, question q2-nov-gap: the model widened the window to 30 days itself and said so. Three
+    replies were flagged for figures that were right: "7-day" (a hyphen hid the unit), "the 30 days" (the model's own
+    argument) and "the remaining 90 qtl" (70 + 20 at home, added up by the model). Now the tokenizer reads "7-day", a
+    call's arguments count like the user's numbers, and the plan states what several loads to one mandi add up to."""
+    texts = ["I have 160 quintals of red onion at Lasalgaon and our trucks carry 70 quintals. At most one truck per "
+             "mandi, within 150 km. Planning as of 11 November 2026, where should each truck go, and how much more do "
+             "we make than selling everything at Lasalgaon?"]
+    calls = [("plan_trucks", {**PLAN, "as_of": "2026-11-11"}),
+             ("plan_trucks", {**PLAN, "as_of": "2026-11-11", "days": 30})]
+    facts, user, envs = conversation(real, texts, calls)
+    home = [f for f in envs[1]["facts"] if f["label"].startswith("Quintals sold at Lasalgaon (home), all")]
+    assert [f["value"] for f in home] == [90]
+    reply = ("A 7-day window gave no answer because Lasalgaon published no Red onion price in the 7 days to 11 Nov 2026 "
+             "(the Diwali gap) [A1], so I planned over the 30 days to 11 Nov 2026 instead. One truck of 70 qtl goes to "
+             "Nandgaon and the remaining 90 qtl are sold at Lasalgaon.")
+    rep = numbers.check(reply, facts, user, tools.name_map(real))
+    assert rep.clean, [(f.kind, reply[f.start:f.end]) for f in rep.findings if f.kind in numbers.FLAGS]
+
+
+def test_a_cited_figure_may_drop_the_unit_the_tool_wrote(real):
+    """Eval run 20261213-123903, quote-nov-gap: "Vinchur itself reported red onion on only 2 of those days [A1]"
+    against a reason that says "Red on 2 days" was flagged; where only one side writes the unit, they agree."""
+    facts, user, _ = conversation(real, [QT], [("check_trip_quote", {**QUOTE, "date_from": "2026-11-05",
+                                                                     "date_to": "2026-11-11"})])
+    rep = numbers.check("Vinchur itself reported red onion on only 2 of those days [A1].", facts, user)
+    assert [f.kind for f in rep.findings] == ["ok"]
+    wrong = numbers.check("Vinchur itself reported red onion on only 2 km of road [A1].", facts, user)
+    assert [f.kind for f in wrong.findings] == ["mismatch"]
+
+
+def test_a_hyphen_does_not_hide_a_unit():
+    toks = numbers._tokens("a 7-day window, 70-qtl trucks, a 150-km limit")
+    assert [(t.value, t.unit) for t in toks] == [(7, "days"), (70, "qtl"), (150, "km")]
+    assert numbers.arg_numbers({"days": 30, "as_of": "2026-11-11", "strict_variety": True}) == {30.0}
+
+
+def test_a_zero_said_in_words_takes_its_window_from_the_label():
+    """A zero fact whose label carries a window (decision D8 states one when home has no price). "No price in the
+    7 days to 11 Nov [A1]" quotes the label; "on 7 days [A1]", with no "no", claims 7 and is a mismatch."""
+    facts = {"A1": {"id": "1", "label": "Days in the 7 days to 11 Nov 2026 that Lasalgaon reported Red Onion",
+                    "value": 0, "unit": "days"}}
+    ok = numbers.check("Lasalgaon reported no Red onion price in the 7 days to 11 Nov 2026 [A1].", facts)
+    assert sorted(f.kind for f in ok.findings) == ["source", "uncited"]
+    bad = numbers.check("Lasalgaon reported Red onion on 7 days [A1].", facts)
+    assert [f.kind for f in bad.findings] == ["mismatch"]

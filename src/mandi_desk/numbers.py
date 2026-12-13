@@ -24,7 +24,7 @@ NUM = re.compile(
     r"(?P<cur>₹|Rs\.?\s?|INR\s?|रु\.?\s?|रुपये\s?)?"
     r"(?P<num>(?<![\w.])\d{1,3}(?:,\d{2,3})+(?:\.\d+)?|(?<![\w.,])\d+(?:\.\d+)?)"
     r"(?P<scale>\s?(?:lakh|lac|लाख|crore|cr|करोड़|करोड|k\b|thousand|हज़ार|हजार))?"
-    r"(?P<unit>\s?(?:/\s?(?:qtl|quintal|q)\b|per\s+(?:quintal|qtl)|प्रति\s?क्विंटल|/क्विंटल|qtl|quintals?|क्विंटल|km|किमी|कि\.मी\.|%|days?|दिन|दिवस))?",
+    r"(?P<unit>\s?-?\s?(?:/\s?(?:qtl|quintal|q)\b|per\s+(?:quintal|qtl)|प्रति\s?क्विंटल|/क्विंटल|qtl|quintals?|क्विंटल|km|किमी|कि\.मी\.|%|days?|दिन|दिवस))?",
     re.IGNORECASE)
 SCALE = {"lakh": 1e5, "lac": 1e5, "लाख": 1e5, "crore": 1e7, "cr": 1e7, "करोड़": 1e7, "करोड": 1e7,
          "k": 1e3, "thousand": 1e3, "हज़ार": 1e3, "हजार": 1e3}
@@ -79,6 +79,9 @@ class Report:
 
 FLAGS = ("mismatch", "unknown", "stray", "entity", "direction")
 MINUS = "-−–"
+# A zero said in words. With one, the figures in a cited zero fact's own label ("Days in the 7 days to 11 Nov that
+# Lasalgaon reported Red Onion" = 0) are the label's, not its value: "no Red price in the 7 days to 11 Nov [A1]".
+NEGATION = re.compile(r"\b(no|not|none|zero|nil|never|without)\b|n't|नहीं|नही|नाही|शून्य", re.IGNORECASE)
 # Words that say which way a difference goes. A figure that equals a negative fact (a loss against selling at home)
 # but is written without a minus is read by its own words: gain words and no loss word contradict the fact. Measured
 # on the 186 replies recorded in eval runs: 86 such figures, all worded as losses, none flagged. Known limit: a
@@ -107,7 +110,7 @@ def _tokens(text: str) -> list[Token]:
         if scale:
             k = SCALE.get(scale, SCALE.get(scale.rstrip("."), 1))
             v, tol = v * k, tol * k
-        unit_raw = (m.group("unit") or "").strip().casefold()
+        unit_raw = (m.group("unit") or "").strip().lstrip("-").strip().casefold()     # "7-day" reads as 7 days
         if unit_raw.startswith(("km", "कि")):
             unit = "km"
         elif unit_raw.startswith("%"):
@@ -194,9 +197,12 @@ def _in_words(t: Token, f: dict, text: str | None = None) -> bool:
     if f.get("unit") != "text" or not isinstance(f.get("value"), str):
         return False
     for w, nxt in _word_tokens(f["value"]):
-        if w.rupee != t.rupee or w.unit != t.unit or abs(w.value - t.value) > max(w.tol, t.tol) + 1e-9:
+        if w.rupee != t.rupee or abs(w.value - t.value) > max(w.tol, t.tol) + 1e-9:
             continue
-        if text is None or t.unit or t.rupee or (nxt and _next_word(text, t) == nxt):
+        if text is None:                 # cited: the units must agree where both are written ("2 of those days")
+            if not (w.unit and t.unit and w.unit != t.unit):
+                return True
+        elif w.unit == t.unit and (t.unit or t.rupee or (nxt and _next_word(text, t) == nxt)):
             return True
     return False
 
@@ -309,6 +315,12 @@ def check(reply: str, facts: dict, user_numbers: set | None = None, names: dict 
             if hit is not None:
                 used.add(id(hit))
                 rep.findings.append(Finding(hit.start, c1, "ok", i, f.get("label", ""), f.get("value")))
+            elif (near and f.get("value") == 0 and NEGATION.search(text[_clause_start(text, c0, commas=False):c0])
+                  and all(_in_words(t, {"unit": "text", "value": f.get("label") or ""}) for t in near)):
+                for t in near:
+                    used.add(id(t))
+                    rep.findings.append(Finding(t.start, t.end, "uncited", None, f"from the label of [{i}]"))
+                rep.findings.append(Finding(cl[0].start(), c1, "source", i, f"{f.get('label')}: 0"))
             elif near:
                 t = near[-1]
                 used.add(id(t))
@@ -373,3 +385,9 @@ def _mentions(seg: str, variant: str) -> bool:
 
 def user_numbers(text: str) -> set:
     return {t.value for t in _tokens(text)}
+
+
+def arg_numbers(args: dict) -> set:
+    """The numbers a tool call was given (a window the model widened to 30 days, the user's 160 quintals). The
+    receipt shows them as the call's inputs, so a reply may repeat them, as it may the user's own numbers."""
+    return {float(v) for v in (args or {}).values() if isinstance(v, (int, float)) and not isinstance(v, bool)}
