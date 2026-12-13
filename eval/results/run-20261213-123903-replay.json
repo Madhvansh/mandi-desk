@@ -129,7 +129,17 @@
         "variety": "Red"
        },
        "answer": null,
-       "lines_used": null,
+       "lines_used": [
+        22000,
+        22001,
+        22760,
+        22761,
+        22512,
+        22506,
+        22502,
+        22505,
+        22503
+       ],
        "reason": "Lasalgaon has no Onion rows on 10 Nov 2026 (last report before: 4 Nov 2026, next after: 13 Nov 2026); the nearest mandis that reported Onion on 10 Nov 2026: Lasalgaon(Vinchur), Lasur Station, Rahuri, Chattrapati Sambhajinagar, Ahilyanagar (Omchatinya, private)"
       }
      ],
@@ -221,7 +231,17 @@
         "variety": "Red"
        },
        "answer": null,
-       "lines_used": null,
+       "lines_used": [
+        22000,
+        22001,
+        22760,
+        22761,
+        22512,
+        22506,
+        22502,
+        22505,
+        22503
+       ],
        "reason": "Lasalgaon has no Onion rows on 10 Nov 2026 (last report before: 4 Nov 2026, next after: 13 Nov 2026); the nearest mandis that reported Onion on 10 Nov 2026: Lasalgaon(Vinchur), Lasur Station, Rahuri, Chattrapati Sambhajinagar, Ahilyanagar (Omchatinya, private)"
       }
      ],
@@ -315,7 +335,17 @@
         "variety": "Red"
        },
        "answer": null,
-       "lines_used": null,
+       "lines_used": [
+        22000,
+        22001,
+        22760,
+        22761,
+        22512,
+        22506,
+        22502,
+        22505,
+        22503
+       ],
        "reason": "Lasalgaon has no Onion rows on 10 Nov 2026 (last report before: 4 Nov 2026, next after: 13 Nov 2026); the nearest mandis that reported Onion on 10 Nov 2026: Lasalgaon(Vinchur), Lasur Station, Rahuri, Chattrapati Sambhajinagar, Ahilyanagar (Omchatinya, private)"
       }
      ],
@@ -407,7 +437,17 @@
         "variety": "Red"
        },
        "answer": null,
-       "lines_used": null,
+       "lines_used": [
+        22000,
+        22001,
+        22760,
+        22761,
+        22512,
+        22506,
+        22502,
+        22505,
+        22503
+       ],
        "reason": "Lasalgaon has no Onion rows on 10 Nov 2026 (last report before: 4 Nov 2026, next after: 13 Nov 2026); the nearest mandis that reported Onion on 10 Nov 2026: Lasalgaon(Vinchur), Lasur Station, Rahuri, Chattrapati Sambhajinagar, Ahilyanagar (Omchatinya, private)"
       }
      ],
@@ -453,7 +493,15 @@
         "as_of": "2026-11-11"
        },
        "answer": null,
-       "lines_used": null,
+       "lines_used": [
+        22000,
+        22001,
+        22512,
+        22238,
+        22133,
+        22142,
+        22138
+       ],
        "reason": "Lasalgaon has no Red Onion price in the 7 days to 11 Nov 2026 (its last Onion report before then: 4 Nov 2026), and no other mandi within 150 km reported on at least 4 of the 7 days, so there is no price to plan with (the most reports: Lasalgaon(Vinchur) 2 of 7 days, Sangamner 2 of 7 days, Chandwad 1 of 7 days, Pimpalgaon Baswant 1 of 7 days, Manmad 1 of 7 days; set min_reporting_days to 2 to plan from those)"
       },
       {
@@ -1197,7 +1245,15 @@
         "as_of": "2026-11-11"
        },
        "answer": null,
-       "lines_used": null,
+       "lines_used": [
+        22000,
+        22001,
+        22512,
+        22238,
+        22133,
+        22142,
+        22138
+       ],
        "reason": "Lasalgaon has no Red Onion price in the 7 days to 11 Nov 2026 (its last Onion report before then: 4 Nov 2026), and no other mandi within 150 km reported on at least 4 of the 7 days, so there is no price to plan with (the most reports: Lasalgaon(Vinchur) 2 of 7 days, Sangamner 2 of 7 days, Chandwad 1 of 7 days, Pimpalgaon Baswant 1 of 7 days, Manmad 1 of 7 days; set min_reporting_days to 2 to plan from those)"
       },
       {
@@ -2080,7 +2136,15 @@
         "as_of": "2026-11-11"
        },
        "answer": null,
-       "lines_used": null,
+       "lines_used": [
+        22000,
+        22001,
+        22512,
+        22238,
+        22133,
+        22142,
+        22138
+       ],
        "reason": "Lasalgaon has no Red Onion price in the 7 days to 11 Nov 2026 (its last Onion report before then: 4 Nov 2026), and no other mandi within 150 km reported on at least 4 of the 7 days, so there is no price to plan with (the most reports: Lasalgaon(Vinchur) 2 of 7 days, Sangamner 2 of 7 days, Chandwad 1 of 7 days, Pimpalgaon Baswant 1 of 7 days, Manmad 1 of 7 days; set min_reporting_days to 2 to plan from those)"
       },
       {
@@ -2916,7 +2980,15 @@
         "as_of": "2026-11-11"
        },
        "answer": null,
-       "lines_used": null,
+       "lines_used": [
+        22000,
+        22001,
+        22512,
+        22238,
+        22133,
+        22142,
+        22138
+       ],
        "reason": "Lasalgaon has no Red Onion price in the 7 days to 11 Nov 2026 (its last Onion report before then: 4 Nov 2026), and no other mandi within 150 km reported on at least 4 of the 7 days, so there is no price to plan with (the most reports: Lasalgaon(Vinchur) 2 of 7 days, Sangamner 2 of 7 days, Chandwad 1 of 7 days, Pimpalgaon Baswant 1 of 7 days, Manmad 1 of 7 days; set min_reporting_days to 2 to plan from those)"
       },
       {
@@ -2928,7 +3000,17 @@
         "date_to": "2026-11-11"
        },
        "answer": null,
-       "lines_used": null,
+       "lines_used": [
+        22000,
+        22001,
+        22760,
+        22761,
+        22512,
+        22133,
+        22142,
+        22138,
+        22146
+       ],
        "reason": "Lasalgaon has no Onion rows from 5 Nov 2026 to 11 Nov 2026 (last report before: 4 Nov 2026, next after: 13 Nov 2026); the nearest mandis that reported Onion from 5 Nov 2026 to 11 Nov 2026: Lasalgaon(Vinchur), Chandwad, Pimpalgaon Baswant, Manmad, Umrane"
       },
       {
@@ -3499,7 +3581,16 @@
         "variety": "Red"
        },
        "answer": null,
-       "lines_used": null,
+       "lines_used": [
+        22149,
+        22150,
+        22512,
+        22513,
+        22000,
+        22001,
+        22760,
+        22761
+       ],
        "reason": "there is no day between 5 Nov 2026 and 11 Nov 2026 on which both Lasalgaon(Vinchur) and Lasalgaon reported Red Onion, so the quote cannot be tested (Lasalgaon(Vinchur) reported Red on 2 days, Unhali on 2 days; Lasalgaon reported no Onion (last report before: 4 Nov 2026, next after: 13 Nov 2026))"
       }
      ],
@@ -3543,7 +3634,16 @@
         "variety": "Red"
        },
        "answer": null,
-       "lines_used": null,
+       "lines_used": [
+        22149,
+        22150,
+        22512,
+        22513,
+        22000,
+        22001,
+        22760,
+        22761
+       ],
        "reason": "there is no day between 5 Nov 2026 and 11 Nov 2026 on which both Lasalgaon(Vinchur) and Lasalgaon reported Red Onion, so the quote cannot be tested (Lasalgaon(Vinchur) reported Red on 2 days, Unhali on 2 days; Lasalgaon reported no Onion (last report before: 4 Nov 2026, next after: 13 Nov 2026))"
       }
      ],
@@ -3587,7 +3687,16 @@
         "variety": "Red"
        },
        "answer": null,
-       "lines_used": null,
+       "lines_used": [
+        22149,
+        22150,
+        22512,
+        22513,
+        22000,
+        22001,
+        22760,
+        22761
+       ],
        "reason": "there is no day between 5 Nov 2026 and 11 Nov 2026 on which both Lasalgaon(Vinchur) and Lasalgaon reported Red Onion, so the quote cannot be tested (Lasalgaon(Vinchur) reported Red on 2 days, Unhali on 2 days; Lasalgaon reported no Onion (last report before: 4 Nov 2026, next after: 13 Nov 2026))"
       }
      ],
@@ -3630,7 +3739,16 @@
         "variety": "Red"
        },
        "answer": null,
-       "lines_used": null,
+       "lines_used": [
+        22149,
+        22150,
+        22512,
+        22513,
+        22000,
+        22001,
+        22760,
+        22761
+       ],
        "reason": "there is no day between 5 Nov 2026 and 11 Nov 2026 on which both Lasalgaon(Vinchur) and Lasalgaon reported Red Onion, so the quote cannot be tested (Lasalgaon(Vinchur) reported Red on 2 days, Unhali on 2 days; Lasalgaon reported no Onion (last report before: 4 Nov 2026, next after: 13 Nov 2026))"
       }
      ],
@@ -3647,5 +3765,5 @@
   }
  ],
  "replay_of": "run-20261213-123903.json",
- "replay_commit": "8f90f00"
+ "replay_commit": "fc1a2c4"
 }
