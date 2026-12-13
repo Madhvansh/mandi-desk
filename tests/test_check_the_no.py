@@ -119,7 +119,7 @@ def test_a_count_over_rows_with_a_quality_flag_says_so(tmp_path):
     st = make_store(tmp_path, [("Home", d, 50), ("Yard", d, 2000), ("Yard", d - dt.timedelta(days=1), 2100)],
                     {("Home", "Yard"): 10})
     env = plan_trucks(st, {"commodity": "Onion", "origin": "Home", "quantity_qtl": 70, "variety": "Red", "as_of": d.isoformat()})
-    assert env["answer"] is None and "no home price" in env["reason"]
+    assert env["answer"] is None and "Home has no Red Onion price" in env["reason"]
     k = env["checks"][0]
     assert k["prints"] == 1 and "quality flag" in k["note"]
     assert run(k["cmd"], (tmp_path / "prices.csv").read_text(encoding="utf-8")) == 1
