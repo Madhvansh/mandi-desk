@@ -153,7 +153,12 @@ def _clause_start(text: str, pos: int, commas: bool) -> int:
     i = pos - 1
     stops = ".;!?।\n" + ("," if commas else "")
     while i >= 0:
-        if text[i] in stops and (text[i] != "." or i + 1 >= len(text) or not text[i + 1].isdigit()):
+        # a comma or a point between two digits is part of a figure ("₹2,250", "56.8 km"), not the end of a clause.
+        # Until 13 Dec the comma counted, so the mandi check read only "250/qtl ..." and missed the mandi named
+        # before the figure: "Nashik paid ₹2,250/qtl [Sinner's fact]" showed green.
+        in_figure = 0 < i < len(text) - 1 and text[i - 1].isdigit() and text[i + 1].isdigit()
+        if text[i] in stops and not (text[i] in ",." and in_figure) \
+                and (text[i] != "." or i + 1 >= len(text) or not text[i + 1].isdigit()):
             return i + 1
         i -= 1
     return 0
@@ -321,6 +326,11 @@ def check(reply: str, facts: dict, user_numbers: set | None = None, names: dict 
                     used.add(id(t))
                     rep.findings.append(Finding(t.start, t.end, "uncited", None, f"from the label of [{i}]"))
                 rep.findings.append(Finding(cl[0].start(), c1, "source", i, f"{f.get('label')}: 0"))
+            elif near and f.get("unit") == "text" and all(
+                    any(abs(t.value - u) <= t.tol + 1e-9 for u in user_numbers) for t in near):
+                # "I can't say how many days the ₹1,400 trip would have won [B1]": the figure is the manager's own
+                # (the quote, the lot), and the citation backs the sentence. Their figures are never data claims.
+                rep.findings.append(Finding(cl[0].start(), c1, "source", i, f"{f.get('label')}: {f.get('value')}"))
             elif near:
                 t = near[-1]
                 used.add(id(t))

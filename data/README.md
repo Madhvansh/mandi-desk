@@ -7,7 +7,7 @@ Four committed files, all built once by the scripts in `scripts/`. The app never
 | `prices.csv` | Daily wholesale prices for Onion, Tomato and Potato at every Maharashtra mandi that reported, 1 Jun to 11 Dec 2026, exactly as published | 26,354 |
 | `markets.csv` | Every market name in `prices.csv` mapped to one mandi, with coordinates for the 73 mandis in the districts around Nashik | 212 names, 114 mandis |
 | `distances.csv` | Road km between every pair of those 73 mandis, so any of them can be the origin | 5,329 |
-| `aliases.csv` | Other names people use: kanda, pyaz, कांदा, Sinnar for Sinner, Vinchur for Lasalgaon(Vinchur) | 76 |
+| `aliases.csv` | Other names people use: kanda, pyaz, कांदा, Sinnar for Sinner, Vinchur for Lasalgaon(Vinchur) | 85 |
 
 ## prices.csv
 

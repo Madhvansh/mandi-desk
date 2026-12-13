@@ -5,7 +5,7 @@ DIGESTS = {
     "prices.csv": "c336ada8864a08c5ed63a79d944a90453258bf89b98482d9a5722fb369eee7b9",
     "markets.csv": "f72c6f5ec3b9b4689bebad06ff772d28ca6519f3da0041390a3c59eeff8cc1ce",
     "distances.csv": "153c6b1093390de6c63a3e17db1d978b2ef022c76fb949b2412fb3ab7f1b43ec",
-    "aliases.csv": "dfefeaf212fcb3f123225dd99bc1bcb21fe4d3fd5614a27eff85c9a6450f31b7",
+    "aliases.csv": "66256fe0a8052881f9e35d85bc13b8ca6690af446cedb10900ef06ec12ed3bdd",
 }
 
 def test_snapshot_digests():

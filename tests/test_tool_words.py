@@ -175,3 +175,51 @@ def test_a_zero_said_in_words_takes_its_window_from_the_label():
     assert sorted(f.kind for f in ok.findings) == ["source", "uncited"]
     bad = numbers.check("Lasalgaon reported Red onion on 7 days [A1].", facts)
     assert [f.kind for f in bad.findings] == ["mismatch"]
+
+
+def test_the_managers_own_figure_beside_a_citation_of_the_tools_words(real):
+    """Live run of 13 Dec, 15:28 (quote-nov-gap #0): a correct refusal got a red mark because ₹1,400, the quote the
+    manager gave, stood near a citation of the refusal. A figure of the manager's own is not a claim about the data."""
+    q = {**QUOTE, "date_from": "2026-11-05", "date_to": "2026-11-11"}
+    facts, user, _ = conversation(real, [QT.replace("5 to 11 Dec", "5 to 11 Nov")], [("check_trip_quote", q)])
+    reply = ("The quote can't be tested for 5–11 Nov 2026: Lasalgaon reported no onion at all in that window (its last "
+             "report was 4 Nov and next 13 Nov), so there is no day when both yards had a Red Onion price [A1]. Since "
+             "the two markets never reported on the same day, I can't say how many days the ₹1,400 trip would have "
+             "won [A1]. You could ask about a window that includes 13 Nov, when Lasalgaon reports again.")
+    assert numbers.check(reply, facts, user).clean
+    wrong = reply.replace("the ₹1,400 trip", "the ₹1,450 trip")          # not the manager's figure: still red
+    assert [f.kind for f in numbers.check(wrong, facts, user).findings if f.kind in numbers.FLAGS] == ["mismatch"]
+
+
+def test_nashik_as_hindi_writes_it(real):
+    """Live run of 13 Dec, 15:28 (q2-hi #0): the reply sent loads to नासिक, सिन्नर and लासलगाव and cited one fact for
+    each. नासिक, the Hindi spelling, was not a known name for Nashik, so the Nashik fact looked misplaced."""
+    names = tools.name_map(real)
+    assert names["नासिक"] == "Nashik" and names["नाशिक"] == "Nashik"
+    facts, user, _ = conversation(real, ["160 क्विंटल, 70 क्विंटल के ट्रक, 150 किमी"], [("plan_trucks", PLAN)])
+    reply = "कल 70 क्विंटल नासिक, 70 क्विंटल सिन्नर और 20 क्विंटल लासलगाव में बेचें [A10][A19][A28]।"
+    rep = numbers.check(reply, facts, user, names)
+    assert rep.clean, [(f.kind, f.message) for f in rep.findings if f.kind in numbers.FLAGS]
+    swapped = numbers.check("नासिक में ₹2,250/qtl का भाव है [A21]।", facts, user, names)      # A21 is Sinner's price
+    assert [f.kind for f in swapped.findings if f.kind in numbers.FLAGS] == ["entity"]
+
+
+def test_a_thousands_comma_does_not_hide_the_mandi(real):
+    """Found 13 Dec by the negative case of the test above. A clause was taken to start at the last comma, and the
+    comma inside "₹2,250" counted, so the mandi check read only "250/qtl" and never saw the mandi named before the
+    figure. Nearly every price here has that comma: a price cited under the wrong mandi showed green."""
+    facts, user, _ = conversation(real, [Q2], [("plan_trucks", PLAN)])
+    names = tools.name_map(real)
+    assert (facts["A12"]["entity"], facts["A12"]["value"]) == ("Nashik", 2300)
+    assert (facts["A21"]["entity"], facts["A21"]["value"]) == ("Sinner", 2250)
+
+    def flags(text):
+        return [f.kind for f in numbers.check(text, facts, user, names).findings if f.kind in numbers.FLAGS]
+
+    assert flags("Sinner paid ₹2,250/qtl [A21].") == []
+    assert flags("Nashik paid ₹2,250/qtl [A21].") == ["entity"]              # Sinner's price under Nashik's name
+    assert flags("Nashik paid ₹2250/qtl [A21].") == ["entity"]               # the same without the comma
+    assert flags("Truck 1 goes to Nashik at ₹2,300/qtl [A12] and truck 2 to Sinner at ₹2,250/qtl [A21].") == []
+    assert flags("Truck 1 goes to Sinner at ₹2,300/qtl [A12], and truck 2 to Nashik at ₹2,250/qtl [A21].") \
+        == ["entity", "entity"]                                              # the two swapped
+    assert flags("The road to Nashik is 56.8 km [A11].") == []               # a decimal point is not a clause end
