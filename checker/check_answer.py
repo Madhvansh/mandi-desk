@@ -2584,7 +2584,14 @@ def run_check_trip_quote(ds: MandiDataset, args: dict[str, Any]) -> dict[str, An
 
     n = len(rooms)
     sum_room = sum(rooms, Decimal(0))
-    break_even_quote_rs = _floor_dec(sum_room / Decimal(n))
+    # A quote is a whole number of rupees, zero or more. If the rooms add up to less than zero, the trips lose
+    # money together even at a quote of zero: the break-even rule then has no quote, not a negative one.
+    break_even_quote_rs: Optional[int] = None
+    if sum_room < 0:
+        break_even_state = "impossible"
+    else:
+        break_even_state = "feasible"
+        break_even_quote_rs = _floor_dec(sum_room / Decimal(n))
     median_prem = _median_dec(premiums)
 
     wins: Optional[int] = None
@@ -2613,11 +2620,14 @@ def run_check_trip_quote(ds: MandiDataset, args: dict[str, Any]) -> dict[str, An
     max_quote_for_k_rs: Optional[int] = None
     raw_room_k: Optional[Decimal] = None
     k_message: Optional[str] = None
+    k_state: Optional[str] = None  # feasible | impossible | short_history | invalid; None when no days rule was asked
     if min_winning_days is not None:
         if min_winning_days <= 0:
             k_message = "min_winning_days must be positive"
+            k_state = "invalid"
         elif min_winning_days > n:
             k_message = f"the history has only {n} matched days"
+            k_state = "short_history"
         else:
             sorted_rooms = sorted(rooms, reverse=True)
             raw_room_k = sorted_rooms[min_winning_days - 1]
@@ -2626,24 +2636,39 @@ def run_check_trip_quote(ds: MandiDataset, args: dict[str, Any]) -> dict[str, An
                 bound_int = _floor_dec(raw_room_k)
                 if bound_int < 0:
                     k_message = f"even a free trip fails on fewer than {min_winning_days} days"
+                    k_state = "impossible"
                 else:
                     max_quote_for_k_rs = bound_int
+                    k_state = "feasible"
             else:
                 # Strict win ("beat home"): need c < room_k -> ceil(room_k) - 1
                 if raw_room_k <= 0:
                     k_message = f"even a free trip wins on fewer than {min_winning_days} days"
+                    k_state = "impossible"
                 else:
                     max_quote_for_k_rs = _ceil_dec(raw_room_k) - 1
+                    k_state = "feasible"
 
-    # Combined effective max whole-rupee quote when both rules apply
+    # The rules that were asked, taken together. A whole-rupee quote "that meets every rule" exists only when
+    # each asked rule has a ceiling of its own; then it is the lowest of those ceilings. If any asked rule has
+    # none (no quote can meet it, or the history is too short to judge it), there is no combined quote at all.
+    asked: list[tuple[Optional[str], Optional[int]]] = []
+    if min_winning_days is not None:
+        asked.append((k_state, max_quote_for_k_rs))
+    if require_break_even_total:
+        asked.append((break_even_state, break_even_quote_rs))
     effective_max_quote: Optional[int] = None
-    if min_winning_days is not None and require_break_even_total:
-        if max_quote_for_k_rs is not None:
-            effective_max_quote = min(max_quote_for_k_rs, break_even_quote_rs)
-    elif min_winning_days is not None:
-        effective_max_quote = max_quote_for_k_rs
-    elif require_break_even_total:
-        effective_max_quote = break_even_quote_rs
+    effective_state: Optional[str] = None
+    if asked:
+        states = [st for st, _ in asked]
+        if all(st == "feasible" for st in states):
+            effective_state = "feasible"
+            effective_max_quote = min(c for _, c in asked if c is not None)
+        else:
+            for worst in ("invalid", "impossible", "short_history"):
+                if worst in states:
+                    effective_state = worst
+                    break
 
     return {
         "answer_null": False,
@@ -2669,8 +2694,11 @@ def run_check_trip_quote(ds: MandiDataset, args: dict[str, Any]) -> dict[str, An
         "raw_room_k_rs": _num(raw_room_k),
         "max_quote_for_k_rs": max_quote_for_k_rs,
         "k_message": k_message,
+        "k_state": k_state,
         "break_even_quote_rs": break_even_quote_rs,
+        "break_even_state": break_even_state,
         "effective_max_quote_rs": effective_max_quote,
+        "effective_state": effective_state,
         "passes_min_days": passes_min_days,
         "passes_break_even": passes_break_even,
         "median_premium_rs_per_qtl": _num(median_prem),

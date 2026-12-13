@@ -1,15 +1,15 @@
 # Two implementations, one answer
 
-`scripts/differential.py`, 2026-12-13: 774 questions over the real data, each answered by this server's tools and by `checker/check_answer.py` (written separately from the spec and the CSVs, pandas, no DuckDB), from the same resolved inputs. Every headline number compared.
+`scripts/differential.py`, 2026-12-13: 1350 questions over the real data, each answered by this server's tools and by `checker/check_answer.py` (written separately from the spec and the CSVs, pandas, no DuckDB), from the same resolved inputs. Every headline number compared.
 
 | tool | questions | answered | agree | disagree | errors | comparisons |
 | --- | --- | --- | --- | --- | --- | --- |
 | plan_trucks | 612 | 567 | 612 | 0 | 0 | 8140 |
-| check_trip_quote | 108 | 102 | 108 | 0 | 0 | 660 |
+| check_trip_quote | 684 | 646 | 684 | 0 | 0 | 6328 |
 | compare_prices | 36 | 36 | 33 | 3 | 0 | 72 |
 | get_prices | 18 | 13 | 18 | 0 | 0 | 18 |
 
-Run time 245 s.
+Run time 140 s.
 
 ## What the comparison found (13 Dec 2026, first run: 549 of 684 agreed)
 
@@ -24,8 +24,17 @@ Bugs in this server's tools, now fixed, each with a regression test in `tests/te
 - **The price-drop margin was in net terms although its label speaks of the price.** When the seller pays the
   4% commission, a price fall of Rs d cuts the net by Rs 0.96 d; the margin is now in price terms.
 
-A bug in the comparison itself, also fixed: trucks were matched by mandi, which fails when several trucks go
-to one mandi.
+- **The quote tool published a "highest quote that meets all your rules" when no quote met them.** Asked for
+  at least 4 winning days and no loss overall on Vinchur to Lasalgaon, 5 to 11 Dec, it gave ₹666, the break-even
+  figure, though Lasalgaon paid more on only 3 of the 6 days, so no quote wins 4. With the two yards reversed it
+  gave a break-even quote of −₹667. Each rule is now feasible, impossible or short of matched days, and the
+  combined figure exists only when every rule is feasible (`tests/test_quote_rules.py`).
+
+Bugs in the comparison itself, also fixed: trucks were matched by mandi, which fails when several trucks go
+to one mandi; and a quote's rules were compared one ceiling at a time, never together, so both implementations
+agreed on every part while one published a combined figure that the parts ruled out. The comparison now holds
+each rule's state, each ceiling and the combined figure, and "no figure" must match "no figure". The same
+change found that the checker also returned a negative break-even quote.
 
 ## Differences of definition, not bugs
 

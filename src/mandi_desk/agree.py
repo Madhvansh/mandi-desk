@@ -159,9 +159,20 @@ def compare_results(tool: str, env: dict, theirs: dict) -> dict:
     elif tool == "check_trip_quote":
         same("matched dates", ours.get("matched_dates"), theirs.get("matched_dates"), tol=0)
         same("room for freight per day", ours.get("rooms_rs"), theirs.get("rooms_rs"))
-        for f in ("wins", "ties", "losses", "max_quote_for_k_rs", "break_even_quote_rs"):
+        for f in ("wins", "ties", "losses"):
             if ours.get(f) is not None or theirs.get(f) is not None:
                 same(f, ours.get(f), theirs.get(f))
+        # Each rule is feasible (with a ceiling), impossible or short of days, and so are the rules together.
+        # Comparing only the ceilings that exist let a wrong combined figure through (13 Dec): both sides agreed
+        # that no quote wins 4 days and that break-even is 666, and nobody compared "the highest quote that meets
+        # all your rules". So every state is compared, and every ceiling, where "no figure" must match "no figure".
+        mine = {r["key"]: r["state"] for r in ours.get("rules") or []}
+        same("winning-days rule: state", mine.get("min_winning_days"), theirs.get("k_state"), tol=0)
+        same("max_quote_for_k_rs", ours.get("max_quote_for_k_rs"), theirs.get("max_quote_for_k_rs"))
+        same("break-even: state", ours.get("break_even_state"), theirs.get("break_even_state"), tol=0)
+        same("break_even_quote_rs", ours.get("break_even_quote_rs"), theirs.get("break_even_quote_rs"))
+        same("all rules together: state", ours.get("rules_state"), theirs.get("effective_state"), tol=0)
+        same("highest quote that meets all rules", ours.get("highest_quote_rs"), theirs.get("effective_max_quote_rs"))
     return _verdict(checked, diffs)
 
 

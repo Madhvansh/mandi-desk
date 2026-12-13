@@ -71,12 +71,25 @@ def _plan(ans: dict, inp: dict) -> dict:
 
 
 def _quote(ans: dict, inp: dict) -> dict:
+    """A rule that no quote can meet shows words, never a number: a cell here is a quote someone may be charged, so
+    it is a whole rupee of zero or more or it is text. The combined row is a number only when every rule is."""
     k = inp.get("min_winning_days")
+    need_total = bool(inp.get("require_break_even_total"))
+    rng = "D{first}:D{last}"
     footer = [["Days the trip wins", '=COUNTIF(E{first}:E{last},"win")'],
-              ["Break-even quote (₹): average room, rounded down", "=INT(AVERAGE(D{first}:D{last}))"]]
+              ["Break-even quote (₹): average room, rounded down",
+               f'=IF(SUM({rng})<0,"none, even a free trip loses money over these days",INT(AVERAGE({rng})))']]
     if k:
         footer.append([f"Highest whole-rupee quote that wins on {k} days (₹)",
-                       f"=IF({k}>COUNT(D{{first}}:D{{last}}),NA(),-INT(-LARGE(D{{first}}:D{{last}},{k}))-1)"])
+                       f'=IF({k}>COUNT({rng}),"cannot be judged, fewer than {k} matched days",'
+                       f'IF(LARGE({rng},{k})<=0,"none, even a free trip wins on fewer than {k} days",'
+                       f'-INT(-LARGE({rng},{k}))-1))'])
+    if k or need_total:
+        cells = (["B{foot2}"] if need_total else []) + (["B{foot3}"] if k else [])
+        ok = f"ISNUMBER({cells[0]})" if len(cells) == 1 else "AND(" + ",".join(f"ISNUMBER({c})" for c in cells) + ")"
+        best = cells[0] if len(cells) == 1 else "MIN(" + ",".join(cells) + ")"
+        footer.append(["Highest quote that meets all your rules (₹)",
+                       f'=IF({ok},{best},"none, a rule above has no quote that meets it")'])
     body = [[d["date"], _price(d["home_lines"]), _price(d["dest_lines"]), "={{in:qty}}*(C{r}-B{r})",
              '=IF(D{r}>{{in:quote}},"win",IF(D{r}={{in:quote}},"tie","loss"))'] for d in ans.get("days", [])]
     return {
@@ -87,6 +100,7 @@ def _quote(ans: dict, inp: dict) -> dict:
             "header": ["date", f"{inp.get('origin')} price (₹/qtl)", f"{inp.get('destination')} price (₹/qtl)",
                        "room for freight (₹)", "beats home at the quote?"],
             "body": body, "footer": footer,
-            "note": "Room for freight = quintals × (destination price − home price), on days both yards reported.",
+            "note": "Room for freight = quintals × (destination price − home price), on days both yards reported."
+                    + (f" The tool's answer: {ans['no_quote_reason']}" if ans.get("no_quote_reason") else ""),
         }],
     }
