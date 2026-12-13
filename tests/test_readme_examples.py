@@ -1,0 +1,70 @@
+"""Brief B22: 'Give us three questions to try and the expected result for each.' Every figure the README states
+for its examples is recomputed here from the tools, formatted as the README writes it, and must appear there,
+so the README cannot drift from the code."""
+import pathlib
+
+import pytest
+
+from mandi_desk.fmt import rs
+from mandi_desk.rule import check_trip_quote, plan_trucks
+from mandi_desk.tools import dataset_info, get_prices
+
+README = (pathlib.Path(__file__).resolve().parents[1] / "README.md").read_text(encoding="utf-8")
+
+
+def fact(e, start):
+    hits = [f["value"] for f in e["facts"] if f["label"].startswith(start)]
+    assert len(hits) == 1, (start, hits)
+    return hits[0]
+
+
+def has(*parts):
+    for p in parts:
+        assert p in README, f"README does not say: {p}"
+
+
+def test_q1_lookup(real):
+    e = get_prices(real, {"commodity": "Onion", "market": "Lasalgaon", "variety": "Red", "date": "2026-12-10"})
+    (row,) = [r for r in e["answer"]["rows"] if r["variety"] == "Red"]
+    (line,) = e["lines_used"]
+    has(f"{rs(row['modal'])} a quintal", f"{rs(row['min'])} to {rs(row['max'])}", f"line {line} of",
+        f"sed -n '{line}p' data/prices.csv")
+
+
+def test_q2_plan_and_its_track_record(real):
+    e = plan_trucks(real, {"commodity": "Onion", "origin": "Lasalgaon", "quantity_qtl": 160, "truck_capacity_qtl": 70,
+                           "max_trucks_per_mandi": 1, "max_km": 150, "variety": "Red"})
+    a = e["answer"]
+    for n, t in enumerate(a["trucks"], 1):
+        if t["mandi"] == "Lasalgaon":
+            has(f"| — | {t['qtl']} qtl | Lasalgaon (sold at home) | — |")
+        else:
+            has(f"| {n} | {t['qtl']} qtl | {t['mandi']} | {t['road_km']} km |")
+    has(f"{rs(a['plan_total_rs'])} against {rs(a['home_total_rs'])}", f"so {rs(a['gain_rs'])} more",
+        f"rule costs {rs(a['cap_cost_rs'])}", f"({fact(e, 'Mandis compared')} here,")
+    days = fact(e, "Track record: decision days")
+    went = fact(e, "Track record (one full truck): days it went to another mandi")
+    won = fact(e, "Track record (one full truck): went and beat home")
+    with_result = days - fact(e, "Track record (one full truck): skipped") - fact(e, "Track record (one full truck): went to a mandi that did not report")
+    mean = fact(e, "Track record (one full truck): mean gain")
+    fp_days = fact(e, "Track record (this full plan")
+    fp_total = fact(e, "Track record (full plan): total gain")
+    line = fact(e, "Close-call line")
+    assert mean < 0 and fp_total < 0                      # the README words both as losses ("less")
+    has(f"went out on {went} of {days} decision days", f"beat home by more than {rs(line)} a quintal on {won};",
+        f"averaged over the {with_result} days with a result", f"it made {rs(-mean)} a quintal less",
+        f"replayed over {fp_days} days, would have made {rs(-fp_total)} less")
+
+
+def test_q3_the_data_cannot_answer(real):
+    info = dataset_info(real, {})["answer"]
+    assert any("arrival" in str(m).lower() for m in info["not_in_data"])
+    has("The data holds prices, not arrival quantities.")
+
+
+def test_transporters_quote(real):
+    e = check_trip_quote(real, {"commodity": "Onion", "origin": "Vinchur", "destination": "Lasalgaon", "quantity_qtl": 20,
+                                "trip_cost_rs": 1400, "date_from": "2026-12-05", "date_to": "2026-12-11"})
+    a = e["answer"]
+    has(f"On {a['wins']} of the {len(a['matched_dates'])} days both yards reported",
+        f"break-even quote over those days is {rs(a['break_even_quote_rs'])}")
