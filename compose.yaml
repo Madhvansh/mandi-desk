@@ -18,6 +18,7 @@ services:
       HOST: 0.0.0.0
       PORT: "8080"
       MCP_URL: http://mcp:8000/mcp
+      PUBLIC_URL: http://localhost:${MANDI_PORT:-8080}
     env_file:
       - path: .env
         required: false

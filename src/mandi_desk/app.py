@@ -76,6 +76,9 @@ async def lifespan(app: FastAPI):
             app.state.keyterms = _json.loads(res.contents[0].text)
         except Exception:
             app.state.keyterms = []
+        url = os.environ.get("PUBLIC_URL") or f"http://localhost:{os.environ.get('PORT', '8080')}"
+        print(f"Mandi desk is ready: open {url}  ({len(app.state.desk.tool_names)} MCP tools found"
+              f"{'' if load_key() or MODEL_FACTORY else '; SARVAM_API_KEY is not set, see .env.example'})", flush=True)
         yield
 
 
