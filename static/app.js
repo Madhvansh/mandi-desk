@@ -42,6 +42,8 @@ function receipt(call) {
   const facts = (e.facts || []).map((f) => `<tr id="f-${call.letter}${f.id}"><td>${call.letter}${f.id}</td><td>${esc(f.label)}</td><td class="num">${esc(fmt(f))}</td><td class="lines">${(f.lines || []).slice(0, 12).join(" ")}${(f.lines || []).length > 12 ? " …" : ""}</td></tr>`).join("");
   const lines = e.lines_used || [];
   const sed = lines.length ? `sed -n '1p;${lines.slice(0, 40).join("p;")}p' data/prices.csv` : "";
+  // a "no" has no rows to show: the server says how to count the rows it is about, and what that prints
+  const checks = (e.checks || []).map((k) => `<p class="lines">Check the no yourself: <code>${esc(k.cmd)}</code> counts ${esc(k.counts)} in the CSV and prints ${esc(String(k.prints))}${k.note ? ` (${esc(k.note)})` : ""}.</p>`).join("");
   const ag = call.agreement?.status && call.agreement.status !== "unavailable" ? `<span class="agree">${esc(call.agreement.status === "agree" ? "recomputed independently: 2 of 2 agree" : "the two implementations " + call.agreement.status)}</span>` : "";
   const exc = (e.excluded || []).slice(0, 20).map((x) => `<li>${esc(x.mandi || "line " + x.line)}: ${esc(x.reason)}</li>`).join("");
   const assum = (e.assumptions || []).map((x) => `<li>${esc(x.about)}: ${esc(x.chose)}${x.other ? ` <i>(${esc(x.other)})</i>` : ""}</li>`).join("");
@@ -53,7 +55,8 @@ function receipt(call) {
     <p class="lines">${esc(e.coverage || "")}</p>
     <table><tr><th>id</th><th>fact</th><th>value</th><th>CSV lines</th></tr>${facts}</table>
     ${exc ? `<p><b>Excluded:</b></p><ul>${exc}</ul>` : ""}
-    ${sed ? `<p class="lines">Check the rows yourself: <code>${esc(sed)}</code></p>` : ""}
+    ${checks}
+    ${sed ? `<p class="lines">${e.answer === null ? "The rows the reason points to" : "Check the rows yourself"}: <code>${esc(sed)}</code></p>` : ""}
     ${e.facts ? `<p><a href="/api/export/${cid}/${call.letter}">Download as Excel (live formulas)</a> · <a href="/api/trace/${cid}" target="_blank">trace</a></p>` : ""}
   </details>`;
 }
