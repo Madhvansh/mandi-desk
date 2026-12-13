@@ -25,7 +25,7 @@ Without Docker (Python 3.11+): `pip install -e ".[test]"`, then `python -m mandi
 python -m pytest                                     # or: docker compose run --rm chat python -m pytest
 ```
 
-The 466 tests need no key and no network. `tests/test_rule.py` checks the truck rule on a small input you can check by hand. `tests/test_tools.py` checks each tool's answer against known rows of the CSV. `tests/test_readme_examples.py` recomputes every figure in the examples below from the tools. `tests/test_brief_law.py` checks brief sentences mechanically: the chat service names no tool, never touches the data, and sends every tool result back to the model.
+The 479 tests need no key and no network. `tests/test_rule.py` checks the truck rule on a small input you can check by hand. `tests/test_tools.py` checks each tool's answer against known rows of the CSV. `tests/test_readme_examples.py` recomputes every figure in the examples below from the tools. `tests/test_brief_law.py` checks brief sentences mechanically: the chat service names no tool, never touches the data, and sends every tool result back to the model.
 
 ## Three questions to try
 
@@ -63,5 +63,5 @@ The data holds prices, not arrival quantities. The app checks what the data cove
 
 ## More
 
-- [docs/DETAILS.md](docs/DETAILS.md): each check in full; voice in Marathi, Hindi or English (Sarvam Saaras v4 and Bulbul v4-flash); how we know it works (on the current code all 64 repeatability runs on the real model pass, and a second implementation agrees on 771 of 774 real-data questions); and the code layout.
+- [docs/DETAILS.md](docs/DETAILS.md): each check in full; voice in Marathi, Hindi or English (Sarvam Saaras v4 and Bulbul v4-flash); how we know it works (on the current code all 76 repeatability runs on the real model pass, and a second implementation agrees on 771 of 774 real-data questions); and the code layout.
 - [DESIGN.md](DESIGN.md): the design note. [transcripts/](transcripts/README.md): the coding-agent sessions, with an index of the decisions.

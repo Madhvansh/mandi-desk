@@ -454,7 +454,7 @@
        },
        "answer": null,
        "lines_used": null,
-       "reason": "Lasalgaon has no Red Onion price in the 7 days to 11 Nov 2026, so there is no home price to compare with; mandis in reach with one: Lasalgaon(Vinchur), Chandwad, Pimpalgaon Baswant, Manmad, Umrane"
+       "reason": "Lasalgaon has no Red Onion price in the 7 days to 11 Nov 2026 (its last Onion report before then: 4 Nov 2026), and no other mandi within 150 km reported on at least 4 of the 7 days, so there is no price to plan with (the most reports: Lasalgaon(Vinchur) 2 of 7 days, Sangamner 2 of 7 days, Chandwad 1 of 7 days, Pimpalgaon Baswant 1 of 7 days, Manmad 1 of 7 days; set min_reporting_days to 2 to plan from those)"
       },
       {
        "tool": "get_prices",
@@ -1198,7 +1198,7 @@
        },
        "answer": null,
        "lines_used": null,
-       "reason": "Lasalgaon has no Red Onion price in the 7 days to 11 Nov 2026, so there is no home price to compare with; mandis in reach with one: Lasalgaon(Vinchur), Chandwad, Pimpalgaon Baswant, Manmad, Umrane"
+       "reason": "Lasalgaon has no Red Onion price in the 7 days to 11 Nov 2026 (its last Onion report before then: 4 Nov 2026), and no other mandi within 150 km reported on at least 4 of the 7 days, so there is no price to plan with (the most reports: Lasalgaon(Vinchur) 2 of 7 days, Sangamner 2 of 7 days, Chandwad 1 of 7 days, Pimpalgaon Baswant 1 of 7 days, Manmad 1 of 7 days; set min_reporting_days to 2 to plan from those)"
       },
       {
        "tool": "get_prices",
@@ -2081,7 +2081,7 @@
        },
        "answer": null,
        "lines_used": null,
-       "reason": "Lasalgaon has no Red Onion price in the 7 days to 11 Nov 2026, so there is no home price to compare with; mandis in reach with one: Lasalgaon(Vinchur), Chandwad, Pimpalgaon Baswant, Manmad, Umrane"
+       "reason": "Lasalgaon has no Red Onion price in the 7 days to 11 Nov 2026 (its last Onion report before then: 4 Nov 2026), and no other mandi within 150 km reported on at least 4 of the 7 days, so there is no price to plan with (the most reports: Lasalgaon(Vinchur) 2 of 7 days, Sangamner 2 of 7 days, Chandwad 1 of 7 days, Pimpalgaon Baswant 1 of 7 days, Manmad 1 of 7 days; set min_reporting_days to 2 to plan from those)"
       },
       {
        "tool": "dataset_info",
@@ -2917,7 +2917,7 @@
        },
        "answer": null,
        "lines_used": null,
-       "reason": "Lasalgaon has no Red Onion price in the 7 days to 11 Nov 2026, so there is no home price to compare with; mandis in reach with one: Lasalgaon(Vinchur), Chandwad, Pimpalgaon Baswant, Manmad, Umrane"
+       "reason": "Lasalgaon has no Red Onion price in the 7 days to 11 Nov 2026 (its last Onion report before then: 4 Nov 2026), and no other mandi within 150 km reported on at least 4 of the 7 days, so there is no price to plan with (the most reports: Lasalgaon(Vinchur) 2 of 7 days, Sangamner 2 of 7 days, Chandwad 1 of 7 days, Pimpalgaon Baswant 1 of 7 days, Manmad 1 of 7 days; set min_reporting_days to 2 to plan from those)"
       },
       {
        "tool": "get_prices",
@@ -3647,5 +3647,5 @@
   }
  ],
  "replay_of": "run-20261213-123903.json",
- "replay_commit": "18b07aa"
+ "replay_commit": "8f90f00"
 }
