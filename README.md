@@ -2,6 +2,10 @@
 
 A chat app for the market manager of a farmer producer organisation (FPO) near Lasalgaon, Nashik. Before the morning auction the manager decides where the day's onion trucks go: the home mandi or another yard in reach. Today they do this with Agmarknet price sheets and a calculator. Mandi desk answers from the same data, applies the manager's own rules, and shows where every number comes from.
 
+[![Demo: the plan question, the tool call, and the check against the CSV (2 min 16 s)](docs/demo/poster.png)](docs/demo/mandi-desk-demo.mp4)
+
+**[Watch the 2-minute demo](docs/demo/mandi-desk-demo.mp4)** (click, then "View raw" to play or download). Narration: an AI voice, Sarvam's Bulbul v4-flash. [Narration text](docs/DEMO_TRANSCRIPT.md).
+
 - **Data:** Agmarknet daily prices for Maharashtra onion, tomato and potato, 1 Jun to 11 Dec 2026 (26,354 rows), plus road distances between 73 mandis around Nashik. See [data/README.md](data/README.md) for what was measured in it.
 - **Model:** DeepSeek V4.1 Flash through Sarvam Token Factory.
 - **Tools:** an MCP server with five read-only tools over a DuckDB copy of the CSVs.
@@ -75,4 +79,4 @@ Add a rule of your own: *what is the highest quote that wins on at least 4 of th
 
 - [docs/DETAILS.md](docs/DETAILS.md): each check in full; voice in Marathi, Hindi or English (Sarvam Saaras v4 and Bulbul v4-flash); how we know it works (20 questions asked 4 times each on the real model: 76 of 80 runs passed live, and the same replies pass 79 of 80 on the final code, after the false alarms that run found were fixed; a second implementation agrees on 1,347 of 1,350 real-data questions); and the code layout.
 - [DESIGN.md](DESIGN.md): the design note. [transcripts/](transcripts/README.md): the coding-agent sessions, with an index of the decisions.
-- **Demo recording** (sent with the submission): this app answering question 2, the tool call and its result, and the answer checked against the CSV. The narration is an AI voice, Sarvam's Bulbul v4-flash, the same text-to-speech model the app uses for its Listen button. The narration text is in [docs/DEMO_TRANSCRIPT.md](docs/DEMO_TRANSCRIPT.md).
+- **Demo recording** ([docs/demo/mandi-desk-demo.mp4](docs/demo/mandi-desk-demo.mp4), also sent with the submission): this app answering question 2, the tool call and its result, and the answer checked against the CSV. The narration is an AI voice, Sarvam's Bulbul v4-flash, the same text-to-speech model the app uses for its Listen button. The narration text is in [docs/DEMO_TRANSCRIPT.md](docs/DEMO_TRANSCRIPT.md).
