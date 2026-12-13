@@ -26,5 +26,16 @@
  "20261213-123903-replay": {
   "text": "the same 16 replies judged on the code with the fixes that run prompted (hyphenated units, a call's own arguments count like the user's numbers, the plan states what several loads to one mandi add up to, a cited figure may drop a unit the tool wrote); every tool call re-run, no model call. A live rerun was not made: it would cost about Rs 1 and go over the Rs 15 build budget. On this branch (decision D8) the replay runs on the D8 code, where the 11 Nov refusal names the yards with the most reports and the setting that would plan from them; all 16 replies pass",
   "concurrency": 2
+ },
+ "20261213-152855": {
+  "text": "all 20 questions live, including a new one with two rules of which one cannot be met. The 4 runs that failed were right answers the number check marked red: a Hindi reply that spelt Nashik as नासिक, a pronoun ('its median ... above Panvel's'), the manager's own ₹1,400 beside a cited refusal, and a 140-quintal lot the model worked out itself",
+  "concurrency": 3
+ },
+ "20261213-152855-replay": {
+  "text": "the same 88 replies judged on the code with the fixes that run prompted (the Hindi spellings, the manager's own figure, and a comma inside a figure no longer ending a clause, which also closed a hole in the mandi check); every tool call re-run, no model call. The run left failing is the 140-quintal lot the model added up itself, which the check flags by design"
+ },
+ "20261213-153305": {
+  "text": "an experiment that was not merged: the reply instructions rewritten to put the decision first in four sentences (branch answer-voice). It did worse than the instructions in use on the same questions at the same time (run 20261213-152855), and twice left out that the variety asked for was not reported, so the instructions were left as they were",
+  "concurrency": 3
  }
 }

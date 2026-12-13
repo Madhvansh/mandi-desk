@@ -75,5 +75,5 @@ Add a rule of your own: *what is the highest quote that wins on at least 4 of th
 
 ## More
 
-- [docs/DETAILS.md](docs/DETAILS.md): each check in full; voice in Marathi, Hindi or English (Sarvam Saaras v4 and Bulbul v4-flash); how we know it works (on the current code all 76 repeatability runs on the real model pass, and a second implementation agrees on 771 of 774 real-data questions); and the code layout.
+- [docs/DETAILS.md](docs/DETAILS.md): each check in full; voice in Marathi, Hindi or English (Sarvam Saaras v4 and Bulbul v4-flash); how we know it works (20 questions asked 4 times each on the real model: 76 of 80 runs passed live, and the same replies pass 79 of 80 on the final code, after the false alarms that run found were fixed; a second implementation agrees on 1,347 of 1,350 real-data questions); and the code layout.
 - [DESIGN.md](DESIGN.md): the design note. [transcripts/](transcripts/README.md): the coding-agent sessions, with an index of the decisions.
