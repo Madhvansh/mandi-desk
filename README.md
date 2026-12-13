@@ -44,7 +44,7 @@ The plan:
 
 - **Money:** the plan is worth ₹3,50,964 against ₹3,34,880 for selling everything at Lasalgaon, so ₹16,084 more. The one-truck-per-mandi rule costs ₹2,828.
 - **Defaults** (each one shown in the reply): truck ₹80 per km; handling ₹7 a quintal; commission paid by the buyer; the latest price in the 7 days to 11 Dec; "Pole" onion counted as Red.
-- **Scope:** the tool compares every mandi within 150 km that reported on at least 4 of those 7 days, and explains each one it left out.
+- **Scope:** the tool compares every mandi within 150 km that reported on at least 4 of those 7 days (21 here, each summarized from its own reports), and explains each one it left out.
 - **Is the rule any good?** Beside the plan, the tool replays the same rule on the last 60 days, using only prices known the day before. For one full truck from Lasalgaon, it went out on 13 of 34 decision days and beat home by more than ₹10 a quintal on 6; averaged over the 31 days with a result (a day at home counts as zero), it made ₹3.39 a quintal less than selling at home. The whole plan, replayed over 32 days, would have made ₹2,16,918 less. The page draws each replayed day as a coloured cell.
 
 **3. A question the data can't answer.** *How many quintals of onion arrived at Lasalgaon yesterday?*
