@@ -12,6 +12,7 @@ import asyncio
 import datetime as dt
 import json
 import os
+import random
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -103,33 +104,74 @@ def add_deltas(prev: Call, env: dict, view: dict) -> None:
             view.setdefault("facts", []).append({k: f[k] for k in ("id", "label", "value", "unit")})
 
 
+class Bucket:
+    """Client-side token bucket, so the service itself stays under the account's requests-per-minute limit
+    (Token Factory enforces 50 a minute per account on pay-as-you-go, replenished continuously)."""
+
+    def __init__(self, rpm: float):
+        self.rate = rpm / 60.0
+        self.capacity = max(1.0, rpm / 6.0)          # a burst of about ten seconds' worth
+        self.tokens = self.capacity
+        self.t = time.monotonic()
+        self.lock = asyncio.Lock()
+
+    async def take(self) -> None:
+        async with self.lock:
+            while True:
+                now = time.monotonic()
+                self.tokens = min(self.capacity, self.tokens + (now - self.t) * self.rate)
+                self.t = now
+                if self.tokens >= 1:
+                    self.tokens -= 1
+                    return
+                await asyncio.sleep((1 - self.tokens) / self.rate)
+
+
+RETRY = (429, 500, 502, 503, 504)
+
+
 class TokenFactory:
-    def __init__(self, key: str, model: str = MODEL):
+    def __init__(self, key: str, model: str = MODEL, transport=None, retry_base_s: float = 1.0,
+                 retry_budget_s: float | None = None, rpm: float | None = None):
         self.key, self.model = key, model
-        self.http = httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=10.0))
+        self.http = httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=10.0), transport=transport)
+        self.retry_base_s = retry_base_s
+        self.retry_budget_s = retry_budget_s if retry_budget_s is not None else float(os.environ.get("TF_RETRY_BUDGET_S", "45"))
+        self.bucket = Bucket(rpm or float(os.environ.get("TF_RPM", "45")))
+        self.retries = 0
 
     async def complete(self, messages: list, tools: list) -> dict:
         body = {"model": self.model, "messages": messages, "tools": tools, "parallel_tool_calls": False,
                 "reasoning_effort": os.environ.get("REASONING_EFFORT", "low"),
                 "max_tokens": int(os.environ.get("MAX_TOKENS", "4000"))}
-        last = None
-        for attempt in range(3):
+        last, delay = None, self.retry_base_s
+        deadline = time.monotonic() + self.retry_budget_s
+        for attempt in range(10):
+            await self.bucket.take()
             t0 = time.perf_counter()
             try:
                 r = await self.http.post(TF_URL, headers={"api-subscription-key": self.key}, json=body)
             except httpx.HTTPError as e:
                 last = f"network error: {type(e).__name__}"
-                await asyncio.sleep(1.5 * (attempt + 1))
-                continue
-            ms = int((time.perf_counter() - t0) * 1000)
-            if r.status_code == 200:
-                data = r.json()
-                data["_latency_ms"] = ms
-                return data
-            last = f"HTTP {r.status_code}: {r.text[:200]}"
-            if r.status_code not in (429, 500, 502, 503, 504):
+            else:
+                if r.status_code == 200:
+                    data = r.json()
+                    data["_latency_ms"] = int((time.perf_counter() - t0) * 1000)
+                    data["_retries"] = attempt
+                    return data
+                last = f"HTTP {r.status_code}: {r.text[:200]}"
+                if r.status_code not in RETRY:
+                    break
+                try:                                   # honour Retry-After when the server sends one
+                    delay = max(delay, float(r.headers.get("retry-after", "")))
+                except ValueError:
+                    pass
+            wait = delay * (0.5 + random.random())     # jitter, so parallel conversations do not retry in step
+            if time.monotonic() + wait > deadline:
                 break
-            await asyncio.sleep(1.5 * (attempt + 1))
+            self.retries += 1
+            await asyncio.sleep(wait)
+            delay = min(delay * 2, 16.0)
         raise RuntimeError(last or "model call failed")
 
 
@@ -274,10 +316,12 @@ class Desk:
                                    "content": json.dumps({"call": call.letter, "result": call.view}, ensure_ascii=False)})
         else:
             reply = reply or "I could not finish within the tool budget; please ask a narrower question."
-        if err and not reply:
+        service_msg = bool(err and not reply)
+        if service_msg:
             reply = ("The language model is unreachable right now (" + err.split(":")[0] + "). The data tools still "
                      "work: the receipt below shows what was computed before the failure.")
-        rep = numbers.check(reply, c.facts, c.user_nums, self.names)
+        # the number check is for the model's words; the service's own message is not checked against facts
+        rep = numbers.Report() if service_msg else numbers.check(reply, c.facts, c.user_nums, self.names)
         counts = rep.counts()
         for k, v in counts.items():
             self.stats["checks"][k] = self.stats["checks"].get(k, 0) + v
