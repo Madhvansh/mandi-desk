@@ -19,6 +19,59 @@ def _d(iso: str | None) -> str:
     return f"{d.day} {d.strftime('%b')}"
 
 
+# The drivers' message in the manager's language (drivers around Lasalgaon read Marathi or Hindi). Mandi names stay
+# as the data spells them, so the driver and the receipt name the same yard.
+WORDS = {"mr-IN": {"Onion": "कांदा", "Tomato": "टोमॅटो", "Potato": "बटाटा", "Red": "लाल", "Pole": "पोळ", "Unhali": "उन्हाळी"},
+         "hi-IN": {"Onion": "प्याज़", "Tomato": "टमाटर", "Potato": "आलू", "Red": "लाल", "Pole": "पोळ", "Unhali": "उन्हाळी"}}
+MONTHS = {"mr-IN": ["जानेवारी", "फेब्रुवारी", "मार्च", "एप्रिल", "मे", "जून", "जुलै", "ऑगस्ट", "सप्टेंबर", "ऑक्टोबर",
+                    "नोव्हेंबर", "डिसेंबर"],
+          "hi-IN": ["जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर",
+                    "दिसंबर"]}
+DRIVER = {
+    "en-IN": {"label": "Message for the drivers",
+              "head": "{q} qtl {v} {c} from {o}, plan made on prices up to {d}",
+              "home": "Truck {n}: sell {qtl} qtl here at {o}.",
+              "away": "Truck {n}: {m}, {qtl} qtl, {km} km. Last price there {p}/qtl on {d}.",
+              "note": "These are published market prices from earlier days, not offers. Phone the mandi before loading."},
+    "mr-IN": {"label": "चालकांसाठी संदेश",
+              "head": "{o} येथून {q} क्विंटल {v} {c}: {d}पर्यंतच्या भावांवर केलेली योजना",
+              "home": "गाडी {n}: {qtl} क्विंटल इथेच {o} येथे विका.",
+              "away": "गाडी {n}: {m}, {qtl} क्विंटल, {km} किमी. तिथला शेवटचा भाव {p}/क्विंटल ({d}).",
+              "note": "हे आधीच्या दिवसांचे प्रकाशित बाजारभाव आहेत, ऑफर नाहीत. गाडी भरण्याआधी बाजार समितीला फोन करा."},
+    "hi-IN": {"label": "ड्राइवरों के लिए संदेश",
+              "head": "{o} से {q} क्विंटल {v} {c}: {d} तक के भावों पर बनी योजना",
+              "home": "ट्रक {n}: {qtl} क्विंटल यहीं {o} में बेचें।",
+              "away": "ट्रक {n}: {m}, {qtl} क्विंटल, {km} किमी। वहाँ का आख़िरी भाव {p}/क्विंटल ({d})।",
+              "note": "ये पिछले दिनों के प्रकाशित मंडी भाव हैं, ऑफ़र नहीं। लोड करने से पहले मंडी को फ़ोन करें।"},
+}
+
+
+def _dl(iso: str | None, lang: str) -> str:
+    if not iso or lang not in MONTHS:
+        return _d(iso)
+    d = dt.date.fromisoformat(str(iso)[:10])
+    return f"{d.day} {MONTHS[lang][d.month - 1]}"
+
+
+def driver_texts(i: dict, trucks: list) -> dict:
+    out = {}
+    for lang, t in DRIVER.items():
+        w = WORDS.get(lang, {})
+        o = i.get("origin")
+        lines = [t["head"].format(q=num(i.get("quantity_qtl")), v=w.get(i.get("variety") or "", i.get("variety") or ""),
+                                  c=w.get(i.get("commodity", ""), i.get("commodity", "")), o=o,
+                                  d=_dl(i.get("as_of"), lang)).replace("  ", " ")]
+        for tr in trucks:
+            if tr["mandi"] == o:
+                lines.append(t["home"].format(n=tr["truck"], qtl=num(tr["qtl"]), o=o))
+            else:
+                lines.append(t["away"].format(n=tr["truck"], m=tr["mandi"], qtl=num(tr["qtl"]), km=num(tr["road_km"]),
+                                              p=rs(tr["latest_price"]), d=_dl(tr.get("latest_date"), lang)))
+        lines.append(t["note"])
+        out[lang] = {"label": t["label"], "text": "\n".join(lines)}
+    return out
+
+
 KIND = {"won": "won", "not ahead": "not_ahead", "not_ahead": "not_ahead", "stayed home": "home",
         "no report": "noreport", "skipped": "skipped"}
 
@@ -35,7 +88,7 @@ def _plan(env: dict, ans: dict) -> dict:
     i = env.get("inputs", {})
     ids = ans.get("fact_ids", {})
     origin = i.get("origin")
-    rows, share = [], []
+    rows = []
     for t in ans.get("trucks", []):
         home = t["mandi"] == origin
         worth = ([{"fact": t["fact_wins"], "bare": True}, {"text": " of "}, {"fact": t["fact_matched"]}]
@@ -48,11 +101,6 @@ def _plan(env: dict, ans: dict) -> dict:
                      [{"fact": t["fact_net"]}],
                      [{"fact": t["fact_value"]}],
                      worth])
-        if home:
-            share.append(f"Truck {t['truck']}: sell {num(t['qtl'])} qtl here at {origin}.")
-        else:
-            share.append(f"Truck {t['truck']}: {t['mandi']}, {num(t['qtl'])} qtl, {num(t['road_km'])} km. "
-                         f"Last price there {rs(t['latest_price'])}/qtl on {_d(t.get('latest_date'))}.")
     totals = [{"label": "Plan total", "fact": ids.get("total")},
               {"label": f"All at {origin}", "fact": ids.get("home")},
               {"label": "Gain", "fact": ids.get("gain"), "tone": "good" if (ans.get("gain_rs") or 0) > 0 else None}]
@@ -92,17 +140,13 @@ def _plan(env: dict, ans: dict) -> dict:
                         ("home", "kept all home", "stayed_home"), ("noreport", "no report", "no_report"))],
             "foot": [{"label": "Total over selling everything at home", "fact": ids.get("fp_total"),
                       "tone": "bad" if (fp.get("total_gain_rs") or 0) < 0 else "good"}]})
-    as_of = i.get("as_of")
-    text = "\n".join([f"{num(i.get('quantity_qtl'))} qtl {i.get('variety') or ''} {i.get('commodity', '')} from {origin}, "
-                      f"plan made on prices up to {_d(as_of)}".replace("  ", " "), *share,
-                      "These are published market prices from earlier days, not offers. Phone the mandi "
-                      "before loading."])
+    texts = driver_texts(i, ans.get("trucks", []))
     return {"title": f"Where the trucks go: {num(i.get('quantity_qtl'))} qtl {i.get('variety') or ''} "
                      f"{i.get('commodity', '')} from {origin}".replace("  ", " "),
             "head": ["", "to", "load", "road", "price used", "net per qtl", "load value",
                      "days it beat home by more than the trip"],
             "rows": rows, "totals": totals, "strips": strips,
-            "share": {"label": "Copy for the drivers", "text": text}}
+            "share": {"label": texts["en-IN"]["label"], "text": texts["en-IN"]["text"], "by_language": texts}}
 
 
 def _quote(env: dict, ans: dict) -> dict:

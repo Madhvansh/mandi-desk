@@ -76,7 +76,7 @@ def test_voice_round_trip_through_the_app(client):
     assert client.get("/api/health").json()["voice"] is True
     heard = client.post("/api/stt", files={"file": ("q.webm", io.BytesIO(b"x"), "audio/webm")}, data={"seconds": "3"}).json()
     r = client.post("/api/chat", json={"message": heard["transcript"]}).json()
-    assert r["facts"]["A1"]["value"] == 2300
+    assert r["facts"]["A1"]["value"] == 2300 and r["language"] == "en-IN"
     est = client.post("/api/tts/estimate", json={"text": r["reply"]}).json()
     assert "[A" not in est["text"] and est["cost_rs"] == tts_cost_rs(est["text"])
     audio = client.post("/api/tts", json={"text": r["reply"]})

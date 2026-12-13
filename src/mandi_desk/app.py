@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 
 from .chat import ROOT, TRACE_DIR, Desk, TokenFactory
 from .export import lines_needed, render
-from .speech import Speech, speakable, tts_cost_rs
+from .speech import Speech, guess_language, speakable, tts_cost_rs
 
 STATIC = Path(os.environ.get("MANDI_STATIC", ROOT / "static"))
 MCP_FACTORY = None     # tests may set a callable returning an MCP client
@@ -96,7 +96,9 @@ async def health():
 
 @app.post("/api/chat")
 async def chat(body: ChatIn):
-    return JSONResponse(await app.state.desk.turn(body.conversation_id, body.message))
+    out = await app.state.desk.turn(body.conversation_id, body.message)
+    out["language"] = guess_language(body.message)     # the page writes the drivers' message in this language
+    return JSONResponse(out)
 
 
 class SpeakIn(BaseModel):

@@ -67,7 +67,7 @@ function part(call, p) {
   }
   return `<span class="${p.muted ? "mut" : ""}"${p.lines ? ` title="CSV line ${p.lines.join(", ")}"` : ""}>${esc(p.text)}</span>`;
 }
-function cardHtml(call) {
+function cardHtml(call, lang) {
   const c = call.envelope?.card;
   if (!c) return "";
   const rows = (c.rows || []).map((r) => `<tr>${r.map((cell, i) => `<td data-h="${esc((c.head || [])[i] || "")}">${cell.map((p) => part(call, p)).join("")}</td>`).join("")}</tr>`).join("");
@@ -77,8 +77,9 @@ function cardHtml(call) {
     <div class="cells">${s.days.map((d) => `<i class="k-${d.kind}" title="${esc(d.note)}"></i>`).join("")}</div>
     <div class="legend">${(s.legend || []).filter((l) => l.fact).map((l) => `<span><i class="k-${l.kind}"></i>${esc(l.label)} ${part(call, { fact: l.fact })}</span>`).join("")}
     ${(s.foot || []).filter((l) => l.fact).map((l) => `<span class="foot ${l.tone || ""}">${esc(l.label)} ${part(call, { fact: l.fact })}</span>`).join("")}</div></div>`).join("");
-  const share = c.share ? `<details class="share"><summary>${esc(c.share.label)}</summary><pre>${esc(c.share.text)}</pre>
-    <button type="button" class="copy">Copy</button> <a target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(c.share.text)}">Open in WhatsApp</a></details>` : "";
+  const sh = c.share ? (c.share.by_language?.[lang] || c.share) : null;
+  const share = sh ? `<details class="share"><summary>${esc(sh.label)}</summary><pre>${esc(sh.text)}</pre>
+    <button type="button" class="copy">Copy</button> <a target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(sh.text)}">Open in WhatsApp</a></details>` : "";
   return `<section class="card"><h3>${esc(c.title)}</h3>${table}${totals ? `<div class="tots">${totals}</div>` : ""}${strips}${share}</section>`;
 }
 
@@ -103,7 +104,7 @@ async function ask(q) {
       ${(d.checks || []).filter((c) => c.kind === "entity").map((c) => `<div class="checks n-bad">${esc(c.message)} (${c.fact})</div>`).join("")}
       <div class="checks">${counts.ok || 0} numbers checked against the data${counts.bare ? `, ${counts.bare} filled in` : ""}${bad ? ` · <b class="n-bad">${bad} flagged</b>` : ""}${counts.uncited ? ` · ${counts.uncited} not cited` : ""} · ${d.latency_ms} ms · ₹${(d.cost_rs || 0).toFixed(3)}</div>
       ${voice && d.reply ? `<button type="button" class="listen">▶ Listen</button>` : ""}
-      ${(d.calls || []).map(cardHtml).join("")}
+      ${(d.calls || []).map((c) => cardHtml(c, d.language)).join("")}
       ${(d.calls || []).map(receipt).join("")}
     </div>`;
     const lb = holder.querySelector(".listen");

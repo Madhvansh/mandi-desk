@@ -77,3 +77,13 @@ def test_compare_card_shows_other_label_yards(real):
 def test_card_never_reaches_the_model(real):
     r = server.result("plan_trucks", plan_trucks(real, Q2), Q2)
     assert '"card"' not in r.content[0].text and "fact_ids" not in r.content[0].text
+
+
+def test_drivers_message_in_three_languages_carries_the_same_numbers(real):
+    env = structured("plan_trucks", plan_trucks(real, Q2), Q2)
+    by = env["card"]["share"]["by_language"]
+    assert set(by) == {"en-IN", "hi-IN", "mr-IN"}
+    nums = {lang: sorted(re.findall(r"\d[\d,]*(?:\.\d+)?", v["text"])) for lang, v in by.items()}
+    assert nums["en-IN"] == nums["hi-IN"] == nums["mr-IN"]
+    assert "गाडी 3: 20 क्विंटल इथेच Lasalgaon येथे विका." in by["mr-IN"]["text"]
+    assert "ट्रक 1: Nashik, 70 क्विंटल, 56.8 किमी।" in by["hi-IN"]["text"]
