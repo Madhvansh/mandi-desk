@@ -86,3 +86,18 @@ def test_card_excel_and_model_view_drop_home_and_say_why(real):
     labels = [plan.cell(r, 2).value for r in range(1, plan.max_row + 1)]
     assert "Plan total" in labels and not any(str(x).startswith("Everything sold at") for x in labels if x)
     assert any("no home row and no gain" in str(plan.cell(r, 1).value or "") for r in range(1, plan.max_row + 1))
+
+
+def test_a_yard_left_out_says_what_it_did_report_under_another_label(real):
+    """13 Dec: the tomato plan said of Junnar(Narayangaon) "reported on 0 of 7 days", though it reported tomato on
+    6 of the 7, labelled Local while the plan read Other. Local and Other are separate price series, so the plan
+    does not pool them (decision D7, rejected on the data); the reason now says what the yard did report."""
+    e = plan_trucks(real, TOMATO)
+    why = {x["mandi"]: x["reason"] for x in e["excluded"]}
+    days = real.q("SELECT count(DISTINCT d) FROM rows WHERE mandi = 'Junnar(Narayangaon)' AND commodity = 'Tomato' "
+                  "AND variety = 'Local' AND d >= DATE '2026-12-05' AND d <= DATE '2026-12-11'")[0][0]
+    assert days == 6
+    assert why["Junnar(Narayangaon)"] == ("reported Other Tomato on 0 of 7 days, needs 4; it reported Tomato labelled "
+                                         "Local on 6 days, a separate price series (name that variety to plan with it)")
+    assert why["Lasalgaon(Vinchur)"] == "reported on 0 of 7 days, needs 4"      # no tomato there under any label
+    assert e["answer"]["plan_total_rs"] == 127218                               # wording only: the plan is the same

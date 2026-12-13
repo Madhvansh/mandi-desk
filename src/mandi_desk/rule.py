@@ -165,6 +165,25 @@ def last_day(s: Store, mandi: str, c: str, labels: Optional[list], d_lo, d_hi):
     return s.q(sql, params)[0][0]
 
 
+def too_few_days(s: Store, m: str, c: str, v: Optional[str], mode: str, n: int, days: int, min_days: int, as_of) -> str:
+    """Why a yard is left out for too few reporting days, in words that stay true when it did report the produce
+    under another label. Until 13 Dec this read "reported on 0 of 7 days" for a yard that had reported tomato on 6
+    of the 7 days as Local while the plan read Other. The two labels are separate price series (where one yard
+    uses both on a day, the prices differ), so the plan does not pool them; it says what the yard did report."""
+    base = f"reported on {n} of {days} days, needs {min_days}"
+    labels = labels_for(s, c, v, mode)
+    if not labels:
+        return base
+    other = s.q("SELECT variety, count(DISTINCT d) FROM rows WHERE mandi = ? AND commodity = ? AND d >= ? AND d <= ? "
+                "AND NOT list_contains(?, variety) GROUP BY 1 ORDER BY 2 DESC, 1",
+                [m, c, as_of - dt.timedelta(days=days - 1), as_of, labels])
+    if not other:
+        return base
+    said = ", ".join(f"{k} on {d} day{'s' if d != 1 else ''}" for k, d in other[:3])
+    return (f"reported {v} {c} on {n} of {days} days, needs {min_days}; it reported {c} labelled {said}, a separate "
+            f"price series (name that variety to plan with it)")
+
+
 # ---------------------------------------------------------------- shared reading of the question
 class Ctx:
     """Resolved commodity, variety mode, dates and costs for one call."""
@@ -357,7 +376,7 @@ def plan_trucks(s: Store, a: dict) -> dict:
         e = est.get((m, t_plan))
         n = e["reporting_days"] if e else 0
         if n < min_days:
-            excluded.append({"mandi": m, "reason": f"reported on {n} of {days} days, needs {min_days}"})
+            excluded.append({"mandi": m, "reason": too_few_days(s, m, c, v, mode, n, days, min_days, as_of)})
         else:
             cands.append(m)
     exp = {m: pick_price(m, t_plan) for m in cands}
@@ -656,7 +675,7 @@ def _plan_without_home(s, x, inputs, origin, as_of, reach, excluded, n_far, km, 
         e = est.get((m, t_plan))
         n = e["reporting_days"] if e else 0
         if n < min_days:
-            excluded.append({"mandi": m, "reason": f"reported on {n} of {days} days, needs {min_days}"})
+            excluded.append({"mandi": m, "reason": too_few_days(s, m, c, v, x.mode, n, days, min_days, as_of)})
         else:
             cands.append(m)
     if not cands:
