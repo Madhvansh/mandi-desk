@@ -48,7 +48,7 @@ def model_view(tool: str, env: dict) -> dict:
     elif isinstance(ans, dict) and tool == "compare_prices":
         ans = {"group_by": ans["group_by"], "stat": ans["stat"],
                "items": [{k: i[k] for k in ("group", "value", "reporting_days")} for i in ans["items"]],
-               **({"not_ranked_other_labels": [{k: i[k] for k in ("mandi", "variety", "value", "reporting_days")}
+               **({"not_ranked_other_labels": [{k: i[k] for k in ("mandi", "variety", "value", "vs_top", "reporting_days")}
                                                for i in ans["other_labels"]]} if ans.get("other_labels") else {})}
     view = {"answer": ans,
             "facts": [{k: f[k] for k in ("id", "label", "value", "unit")} for f in env.get("facts", [])],

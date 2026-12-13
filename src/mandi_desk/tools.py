@@ -222,15 +222,29 @@ def compare_prices(s: Store, a: dict) -> dict:
             g["lines"] += lines
             g["days"].add(d)
         best = sorted(per.items(), key=lambda kv: (-fn(kv[1]["prices"]), kv[0]))
+        # The comparison with the top of the ranking is computed here, not left to the model: in an eval run the
+        # model once wrote that a not-ranked yard at Rs 1,700 "was higher than" Panvel at Rs 2,250.
+        top = out[0] if out else None
+
+        def vs_top(val):
+            if top is None:
+                return None
+            d = num(val) - top["value"]
+            return "above" if d > 0 else "below" if d < 0 else "equal to"
         for (m, v), g in best[:5]:
             val = fn(g["prices"])
             item = {"mandi": m, "variety": v, "value": num(val), "reporting_days": len(g["days"]),
-                    "lines": sorted(g["lines"])}
-            item["fact"] = f.add(f"Not ranked: {m} reported {x.c} only as '{v}'; its {stat} daily price", val,
+                    "lines": sorted(g["lines"]), "vs_top": vs_top(val)}
+            item["fact"] = f.add(f"Not ranked: {m} reported {x.c} only as '{v}'; its {stat} daily price"
+                                 + (f" ({item['vs_top']} the top ranked, {top['group']})" if top else ""), val,
                                  "rs_per_qtl", lines=g["lines"], entity=m)
             other_labels.append(item)
         if per:
             f.add(f"Mandis not ranked because they label {x.c} differently", len({m for m, _ in per}), "count")
+            if top is not None:
+                above = sorted(m for (m, _), g in per.items() if vs_top(fn(g["prices"])) == "above")
+                f.add(f"Of those, mandis whose {stat} price was above the top ranked ({top['group']})"
+                      + (f": {', '.join(above)}" if above else ""), len(above), "count")
             x.assumptions.append({"about": "labels", "chose": f"ranked only rows labelled {x.v}",
                                   "other": f"{len({m for m, _ in per})} more mandis sold {x.c} under other labels "
                                            f"(listed as not ranked); name a variety to rank them"})

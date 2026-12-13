@@ -18,6 +18,9 @@ async def main():
     ap.add_argument("--concurrency", type=int, default=2)
     a = ap.parse_args()
     stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
+    import subprocess
+    git = lambda *c: subprocess.run(["git", *c], cwd=HERE.parent, capture_output=True, text=True).stdout.strip()
+    commit = git("rev-parse", "--short", "HEAD") + (" (uncommitted changes)" if git("status", "--porcelain", "src") else "")
     os.environ["MANDI_TRACES"] = str(HERE / "results" / f"traces-{stamp}")
     from mcp import Client
     from mandi_desk.chat import Desk, TokenFactory
@@ -54,10 +57,7 @@ async def main():
         stats = desk.stats_view()
     path = HERE / "results" / f"run-{stamp}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
-    import subprocess
-    git = lambda *c: subprocess.run(["git", *c], cwd=HERE.parent, capture_output=True, text=True).stdout.strip()
-    commit = git("rev-parse", "--short", "HEAD") + (" (uncommitted changes)" if git("status", "--porcelain", "src") else "")
-    path.write_text(json.dumps({"k": a.k, "stamp": stamp, "commit": commit, "stats": stats, "runs": out},
+    path.write_text(json.dumps({"k": a.k, "stamp": stamp, "commit": commit, "concurrency": a.concurrency, "stats": stats, "runs": out},
                                ensure_ascii=False, indent=1), encoding="utf-8")
     print("wrote", path, "| cost Rs", stats["cost_rs"])
 

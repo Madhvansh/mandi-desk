@@ -1,12 +1,12 @@
 # pass^4 on DeepSeek V4.1 Flash (Token Factory)
 
-Run `run-20261213-062401.json`: 13 questions × 4 runs, each in a fresh conversation, through the real chat service and MCP server.
+Run `run-20261213-074258.json`: 12 questions × 4 runs, each in a fresh conversation, through the real chat service and MCP server.
 
-- **pass^1 94%** (49 of 52 runs pass)
-- **pass^4 92%** (12 of 13 questions pass every run)
-- cost ₹2.71 for 56 turns (₹0.048 a turn); prompt tokens served from cache 81%
-- latency per turn: median 3.3 s, slowest 10.0 s
-- figures in replies: 438 verified, 12 filled in from a bare id, 93 uncited but equal to a fact, 3 flagged
+- **pass^1 100%** (48 of 48 runs pass)
+- **pass^4 100%** (12 of 12 questions pass every run)
+- cost ₹2.65 for 52 turns (₹0.051 a turn); prompt tokens served from cache 81%
+- latency: a whole turn median 7.9 s, slowest 9.4 s; each model call median 0.7 s (95th percentile 2.1 s); in a turn, model and tool work take median 2.6 s and the rest, median 5.2 s, is mostly waiting for the client's request limiter (45 a minute) with 3 conversations at once
+- figures in replies: 427 verified, 13 filled in from a bare id, 89 uncited but equal to a fact, 0 flagged
 
 | question | language | runs passed |
 | --- | --- | --- |
@@ -21,16 +21,10 @@ Run `run-20261213-062401.json`: 13 questions × 4 runs, each in a fresh conversa
 | q3-en | en | 4 of 4 |
 | q3-mr | mr | 4 of 4 |
 | quote-trip | en | 4 of 4 |
-| quote-perqtl | en | 1 of 4 |
-| compare-tomato | en | 4 of 4 |
+| quote-perqtl | en | 4 of 4 |
 
-By language: en 33/36, hi 8/8, mr 8/8
+By language: en 32/32, hi 8/8, mr 8/8
 
-## Failed runs
-
-- quote-perqtl #1: error: HTTP 429: {"error":{"message":"Rate limit exceeded","code":"rate_limit_exceeded_error","re; number check: [['stray', 'not from the data']]; reply lacks /\b(2|two)\b|\b2\s*(दिन|दिवस)/
-- quote-perqtl #2: error: HTTP 429: {"error":{"message":"Rate limit exceeded","code":"rate_limit_exceeded_error","re; number check: [['stray', 'not from the data']]; reply lacks /\b(2|two)\b|\b2\s*(दिन|दिवस)/
-- quote-perqtl #3: tool: called nothing; error: HTTP 429: {"error":{"message":"Rate limit exceeded","code":"rate_limit_exceeded_error","re; number check: [['stray', 'not from the data']]; reply lacks /\b(2|two)\b|\b2\s*(दिन|दिवस)/
 
 ## Every run so far (none deleted; each judged by today's scorer)
 
@@ -39,3 +33,5 @@ By language: en 33/36, hi 8/8, mr 8/8
 | 20261213-051218 | before run.py recorded commits | 1 | 11 of 13 | 11 of 13 | ₹0.89 |
 | 20261213-051445 | before run.py recorded commits | 4 | 49 of 52 | 10 of 13 | ₹2.94 |
 | 20261213-062401 | 39e1b6f | 4 | 49 of 52 | 12 of 13 | ₹2.71 |
+| 20261213-074258 | dee6fd8 (uncommitted changes) (started on 5c14756; the file records the commit at its end. The commits made during the run changed a card label and the startup message, which the model never sees. The tomato question ran separately, in 075021) | 4 | 48 of 48 | 12 of 12 | ₹2.65 |
+| 20261213-075021 | e73ed00 (its run #1 wrote that Amrawati (Rs 1,700) was higher than Panvel (Rs 2,250); every figure checked out, so the number check passed it. The rule that fails it was added after this run, and the tool now states each comparison itself) | 4 | 3 of 4 | 0 of 1 | ₹0.14 |

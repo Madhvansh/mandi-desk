@@ -47,6 +47,10 @@ def judge(e: dict, run: dict):
     for rx in e.get("reply_re", []):
         if not re.search(rx, text, re.I):
             why.append(f"reply lacks /{rx}/")
+    for rx in e.get("reply_not_re", []):                 # a claim the facts contradict, though each figure checks out
+        m = re.search(rx, text, re.I | re.S)
+        if m:
+            why.append(f"reply claims: {m.group(0)[:90]}")
     if e.get("reply_has_any") and not any(x.lower() in text.lower() for x in e["reply_has_any"]):
         why.append(f"reply mentions none of {e['reply_has_any']}")
     return not why, why
@@ -59,6 +63,43 @@ def summary(data, items):
     n = sum(len(v) for v in by.values())
     cost = sum(t["cost_rs"] for r in data["runs"] for t in r["turns"])
     return (sum(sum(v) for v in by.values()), n, sum(all(v) for v in by.values()), len(by), cost)
+
+
+def notes() -> dict:
+    """Facts about a run that its own file cannot hold (the file is never edited after the run)."""
+    f = HERE / "results" / "notes.json"
+    raw = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+    return {k: (v if isinstance(v, dict) else {"text": v}) for k, v in raw.items()}
+
+
+def work_line(path: Path, data: dict) -> str:
+    """Split each traced turn into model and tool work and the rest (mostly the client's request limiter)."""
+    import datetime as dt
+    d = path.parent / path.name.replace("run-", "traces-").replace(".json", "")
+    if not d.is_dir():
+        return ""
+    work, rest = [], []
+    for f in d.glob("*.jsonl"):
+        cur = None
+        for line in f.read_text(encoding="utf-8").splitlines():
+            e = json.loads(line)
+            t = dt.datetime.fromisoformat(e["ts"])
+            if e["event"] == "user":
+                if cur:
+                    work.append(cur[2]); rest.append((cur[1] - cur[0]).total_seconds() - cur[2])
+                cur = [t, t, 0.0]
+            elif cur:
+                cur[1] = t
+                if e["event"] in ("model", "tool"):
+                    cur[2] += (e.get("latency_ms") or 0) / 1000
+        if cur:
+            work.append(cur[2]); rest.append((cur[1] - cur[0]).total_seconds() - cur[2])
+    if not work:
+        return ""
+    work.sort(); rest.sort()
+    return (f"; in a turn, model and tool work take median {work[len(work) // 2]:.1f} s and the rest, median "
+            f"{rest[len(rest) // 2]:.1f} s, is mostly waiting for the client's request limiter (45 a minute) with "
+            f"{data.get('concurrency') or notes().get(path.stem[4:], {}).get('concurrency', 'several')} conversations at once")
 
 
 def main():
@@ -92,7 +133,9 @@ def main():
              f"- **pass^{k} {pk:.0%}** ({sum(all(v) for v in by_item.values())} of {len(by_item)} questions pass every run)",
              f"- cost ₹{cost:.2f} for {len(turns)} turns (₹{cost / len(turns):.3f} a turn); prompt tokens served from cache "
              f"{st.get('cached_share') or 0:.0%}",
-             f"- latency per turn: median {lat[len(lat) // 2] / 1000:.1f} s, slowest {lat[-1] / 1000:.1f} s",
+             f"- latency: a whole turn median {lat[len(lat) // 2] / 1000:.1f} s, slowest {lat[-1] / 1000:.1f} s; "
+             f"each model call median {st['model_ms']['p50'] / 1000:.1f} s (95th percentile {st['model_ms']['p95'] / 1000:.1f} s)"
+             + work_line(path, data),
              f"- figures in replies: {checks.get('ok', 0)} verified, {checks.get('bare', 0)} filled in from a bare id, "
              f"{checks.get('uncited', 0)} uncited but equal to a fact, "
              f"{checks.get('mismatch', 0) + checks.get('stray', 0) + checks.get('entity', 0) + checks.get('unknown', 0)} flagged", "",
@@ -104,11 +147,13 @@ def main():
         lines += ["## Failed runs", ""] + [f"- {q} #{rep}: " + "; ".join(w) for q, rep, w in fails]
     lines += ["", "## Every run so far (none deleted; each judged by today's scorer)", "",
               "| run | code | k | runs passed | questions passing every run | cost |", "| --- | --- | --- | --- | --- | --- |"]
+    run_notes = notes()
     for fp in files:
         d = json.loads(fp.read_text(encoding="utf-8"))
         ok, n, allok, nq, c = summary(d, items)
-        lines.append(f"| {fp.stem[4:]} | {d.get('commit', 'before run.py recorded commits')} | {d['k']} | {ok} of {n} | "
-                     f"{allok} of {nq} | ₹{c:.2f} |")
+        note = run_notes.get(fp.stem[4:], {}).get("text")
+        lines.append(f"| {fp.stem[4:]} | {d.get('commit', 'before run.py recorded commits')}{' (' + note + ')' if note else ''} | "
+                     f"{d['k']} | {ok} of {n} | {allok} of {nq} | ₹{c:.2f} |")
     md = "\n".join(lines) + "\n"
     (HERE / "RESULTS.md").write_text(md, encoding="utf-8")
     print(md)

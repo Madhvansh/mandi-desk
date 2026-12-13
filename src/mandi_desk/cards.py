@@ -189,7 +189,8 @@ def _compare(env: dict, ans: dict) -> dict:
     rows = [[[{"text": str(it["group"])}], [{"fact": it["fact"]}], [{"text": f"{it['reporting_days']} days", "muted": True}]]
             for it in ans.get("items", []) if it.get("fact")]
     for it in ans.get("other_labels", []):
-        rows.append([[{"text": f"{it['mandi']} (labelled '{it['variety']}', not ranked)", "muted": True}],
+        cmp = f"; {it['vs_top']} {ans['items'][0]['group']}" if it.get("vs_top") and ans.get("items") else ""
+        rows.append([[{"text": f"{it['mandi']} (labelled '{it['variety']}', not ranked{cmp})", "muted": True}],
                      [{"fact": it["fact"]}], [{"text": f"{it['reporting_days']} days", "muted": True}]])
     return {"title": f"{ans.get('stat', '')} {i.get('variety') or ''} {i.get('commodity', '')} price by "
                      f"{ans.get('group_by', '')}".replace("  ", " "),

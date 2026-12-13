@@ -111,3 +111,17 @@ def test_compare_names_yards_that_use_another_label(real):
     a = compare_prices(real, {"commodity": "Tomato", "date_from": "2026-11-01", "date_to": "2026-11-30", "limit": 3})["answer"]
     assert a["items"][0]["group"] == "Panvel"
     assert (a["other_labels"][0]["mandi"], a["other_labels"][0]["variety"], a["other_labels"][0]["value"]) == ("Kamthi", "Local", 2350)
+
+
+def test_not_ranked_yards_carry_the_comparison_with_the_top(real):
+    """A model once wrote that Amrawati (Rs 1,700, not ranked) 'was higher than' Panvel (Rs 2,250). The tool now
+    states each comparison itself, and counts the yards that really paid more than the top of the ranking."""
+    e = compare_prices(real, {"commodity": "Tomato", "date_from": "2026-11-01", "date_to": "2026-11-30", "limit": 10})
+    a = e["answer"]
+    by = {i["mandi"]: i for i in a["other_labels"]}
+    assert by["Kamthi"]["vs_top"] == "above" and by["Amrawati(Frui & Veg. Market)"]["vs_top"] == "below"
+    assert all((i["value"] > 2250) == (i["vs_top"] == "above") for i in a["other_labels"])
+    fact = {f["id"]: f for f in e["facts"]}[by["Amrawati(Frui & Veg. Market)"]["fact"]]
+    assert "below the top ranked, Panvel" in fact["label"]
+    above = [f for f in e["facts"] if f["label"].startswith("Of those, mandis whose")]
+    assert len(above) == 1 and above[0]["value"] == 1 and above[0]["label"].endswith(": Kamthi")
