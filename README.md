@@ -25,7 +25,7 @@ Without Docker (Python 3.11+): `pip install -e ".[test]"`, then `python -m mandi
 python -m pytest -q                                  # or: docker compose run --rm chat python -m pytest -q
 ```
 
-The 444 tests need no key and no network. `tests/test_rule.py` checks the truck rule on a small input you can check by hand. `tests/test_tools.py` checks each tool's answer against known rows of the CSV. `tests/test_brief_law.py` checks brief sentences mechanically: the chat service names no tool, never touches the data, and sends every tool result back to the model.
+The 449 tests need no key and no network. `tests/test_rule.py` checks the truck rule on a small input you can check by hand. `tests/test_tools.py` checks each tool's answer against known rows of the CSV. `tests/test_brief_law.py` checks brief sentences mechanically: the chat service names no tool, never touches the data, and sends every tool result back to the model.
 
 ## Three questions to try
 
@@ -54,7 +54,7 @@ The data holds prices, not arrival quantities. The app checks what the data cove
 
 ## How to check an answer
 
-- **Live check:** every figure in a reply carries a fact id such as `[A3]`, meaning fact 3 of tool call A. Before the reply is shown, the service matches each figure to the tool's facts. A verified figure shows green and links to its row; a figure that is not among the facts shows red.
+- **Live check:** every figure in a reply carries a fact id such as `[A3]`, meaning fact 3 of tool call A. Before the reply is shown, the service matches each figure to the tool's facts. A verified figure shows green and links to its row; a figure that is not among the facts shows red. It also reads the words around a loss: "₹3.39 a quintal more than home" for a loss of ₹3.39 shows red, in English, Hindi or Marathi, and so does a minus sign on a gain.
 - **Receipt:** under each reply you get the tool call and its arguments, the rule applied, the assumptions, what was left out and why, and the CSV line numbers with a `sed` command to print them.
 - **Card:** beside the reply, the tool's own answer as a table (the trucks, or each day of a quote), with the track record drawn day by day. Every number on a card is a tool fact, so it can't carry a model's mistake. A truck plan also gives a message for the drivers to copy or open in WhatsApp.
 - **Excel download:** its formulas point at the source rows. Change the truck cost on the Inputs sheet and the plan total recomputes in the spreadsheet itself.
