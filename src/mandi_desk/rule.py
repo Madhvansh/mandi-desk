@@ -970,6 +970,8 @@ def check_trip_quote(s: Store, a: dict) -> dict:
     ser = s.series(x.c, x.v, x.mode, [x.origin, x.destination], d_from, d_to)
     k = a.get("min_winning_days")
     k = None if k in (None, 0, "") else int(k)
+    if k is not None and k < 0:
+        return null("min_winning_days must be 1 or more", inputs)
     need_total = bool(a.get("require_break_even_total", False))
 
     rows, unmatched = [], []
@@ -1036,40 +1038,91 @@ def check_trip_quote(s: Store, a: dict) -> dict:
                            entity=pair)
         fid["worst"] = f.add("Worst day", min(adv), "rs", entity=pair)
         fid["best"] = f.add("Best day", max(adv), "rs", entity=pair)
-    limits = []
+    # Each rule the manager asked for is in exactly one state: feasible (a whole-rupee ceiling of zero or more),
+    # impossible (even a free trip fails it), or short_history (fewer matched days than the rule needs). A quote
+    # "that meets all your rules" exists only when every asked rule is feasible. Otherwise no combined figure is
+    # returned anywhere, and the tool says which rule fails and why, as a fact in its own words.
+    pair = [x.origin, x.destination]
+    span = f"{dfmt(d_from)} to {dfmt(d_to)}"
+    n_days = f"{n} matched day{'s' if n != 1 else ''}"
+    total_room = sum(rooms)
+    free_wins = sum(r > EPS for r in rooms)          # a free trip wins only on these: the most any quote can win
+    rules, late = [], []                             # late: new facts go after the old ones, so old ids stay put
     if k is not None:
+        asked = f"beat selling at {x.origin} on at least {k} day{'s' if k != 1 else ''}"
+        ans["max_quote_for_k_rs"] = None
         if k > n:
             ans["k_note"] = f"the history has only {n} matched days"
             f.add("Matched days available for your rule", n, "days")
+            rules.append({"key": "min_winning_days", "rule": asked, "state": "short_history", "why": (
+                f"The rule to {asked} cannot be judged: {x.origin} and {x.destination} both reported on only "
+                f"{n} day{'s' if n != 1 else ''} from {span}, fewer than the {k} the rule needs.")})
+        elif free_wins < k:
+            ans["k_note"] = f"even a free trip wins on fewer than {k} days"
+            late.append(("free_wins", f"Days {x.destination} paid more than {x.origin} "
+                                      "(a free trip wins only on these, so no quote can win on more)", free_wins, "days"))
+            got = (f"on only {free_wins} of the {n_days}" if free_wins else f"on none of the {n_days}")
+            most = f"only {free_wins} day{'s' if free_wins != 1 else ''}" if free_wins else "none"
+            rules.append({"key": "min_winning_days", "rule": asked, "state": "impossible", "why": (
+                f"No quote can {asked}: {x.destination} paid more than {x.origin} {got} ({span}), "
+                f"so even a free trip wins on {most}.")})
         else:
             boundary = sorted(rooms, reverse=True)[k - 1]
-            if boundary <= EPS:
-                ans["k_note"] = f"even a free trip wins on fewer than {k} days"
-                ans["max_quote_for_k_rs"] = None
-            else:
-                mq = math.ceil(boundary - 1e-9) - 1
-                ans["max_quote_for_k_rs"] = mq
-                limits.append(mq)
-                fid["max_quote_for_k"] = f.add(f"Highest whole-rupee quote that still beats home on at least {k} days",
-                                               mq, "rs", entity=[x.origin, x.destination],
-                                               formula=f"must be under the {k}th largest room, {rs(boundary)}")
-    be = math.floor(sum(rooms) / n + 1e-9)
-    ans["break_even_quote_rs"] = be
-    fid["break_even"] = f.add("Highest whole-rupee quote at which the trips together do not lose money", be, "rs",
-                              entity=[x.origin, x.destination], formula=f"floor({rs(sum(rooms))} ÷ {n})")
+            mq = math.ceil(boundary - 1e-9) - 1
+            ans["max_quote_for_k_rs"] = mq
+            fid["max_quote_for_k"] = f.add(f"Highest whole-rupee quote that still beats home on at least {k} days",
+                                           mq, "rs", entity=pair,
+                                           formula=f"must be under the {k}th largest room, {rs(boundary)}")
+            rules.append({"key": "min_winning_days", "rule": asked, "state": "feasible", "highest_quote_rs": mq})
+    be = math.floor(total_room / n + 1e-9)
+    if be >= 0:
+        ans["break_even_state"] = "feasible"
+        ans["break_even_quote_rs"] = be
+        fid["break_even"] = f.add("Highest whole-rupee quote at which the trips together do not lose money", be, "rs",
+                                  entity=pair, formula=f"floor({rs(total_room)} ÷ {n})")
+    else:                                            # a ceiling below zero is not a quote anyone can be charged
+        ans["break_even_state"] = "impossible"
+        ans["break_even_quote_rs"] = None
+        late.append(("rooms_total", f"Room for freight added up over the {n_days} (below zero: {x.destination} "
+                                    f"paid less than {x.origin} over these days)", total_room, "rs"))
+    be_why = (f"No quote of ₹0 or more breaks even: over the {n_days} ({span}) the room for freight adds up to "
+              f"{rs(total_room)}, so the trips together lose money even if the truck is free.")
     if need_total:
-        limits.append(be)
-    if limits:
-        ans["highest_quote_rs"] = min(limits)
-        fid["highest"] = f.add("Highest quote that meets all your rules", min(limits), "rs",
-                               entity=[x.origin, x.destination])
+        rules.append({"key": "break_even_total", "rule": "not lose money over all the matched days together",
+                      **({"state": "feasible", "highest_quote_rs": be} if be >= 0 else
+                         {"state": "impossible", "why": be_why})})
+    if rules:
+        ans["rules"] = rules
+        failing = [r for r in rules if r["state"] != "feasible"]
+        if not failing:
+            ans["rules_state"] = "feasible"
+            top = min(r["highest_quote_rs"] for r in rules)
+            ans["highest_quote_rs"] = top
+            fid["highest"] = f.add("Highest quote that meets all your rules", top, "rs", entity=pair)
+        else:
+            ans["rules_state"] = ("impossible" if any(r["state"] == "impossible" for r in failing)
+                                  else "short_history")
+            what = "your rule" if len(rules) == 1 else "both of your rules"
+            alone = [f"On its own, the rule to {r['rule']} allows a quote of up to {rs(r['highest_quote_rs'])}."
+                     for r in rules if r["state"] == "feasible"]
+            ans["no_quote_reason"] = " ".join([f"There is no highest quote that meets {what}."]
+                                              + [r["why"] for r in failing] + alone)
     prem = st.median([r / q for r in rooms])
-    f.add(f"Median premium of {x.destination} over {x.origin} on matched days", prem, "rs_per_qtl",
-          entity=[x.origin, x.destination])
+    f.add(f"Median premium of {x.destination} over {x.origin} on matched days", prem, "rs_per_qtl", entity=pair)
+    for key, label, value, unit in late:
+        fid[key] = f.add(label, value, unit, entity=pair)
+    if ans["break_even_state"] == "impossible" and not need_total:
+        fid["break_even_none"] = f.add("Why there is no break-even quote (the tool's own words)", be_why, "text")
+    if ans.get("no_quote_reason"):
+        fid["no_quote"] = f.add("Why no quote meets all your rules (the tool's own words)", ans["no_quote_reason"],
+                                "text")
     return {
         "answer": ans, "facts": f.items,
         "rule": (f"Room for freight on a day = {q} qtl × (net price at {x.destination} − net price at {x.origin}), "
-                 "on days both reported. A quote wins a day when it is below that day's room."),
+                 "on days both reported. A quote wins a day when it is below that day's room."
+                 + (" Each rule you set is feasible (it has a highest quote of ₹0 or more), impossible (even a free "
+                    "trip fails it) or short of matched days; a highest quote that meets all your rules exists only "
+                    "when every rule is feasible." if rules else "")),
         "assumptions": x.assumptions + [{"about": "distance", "chose": "your quote replaces the road estimate, so "
                                           "same-town yards are allowed here", "other": ""}],
         "inputs": {**inputs, "commodity": x.c, "variety": x.v, "origin": x.origin, "destination": x.destination,

@@ -54,6 +54,17 @@ def cases(s):
         out.append(("check_trip_quote", {"commodity": "Onion", "origin": o, "destination": d, "quantity_qtl": 20,
                                          "trip_cost_rs": quote, "date_from": f, "date_to": t, "variety": "Red",
                                          "min_winning_days": k}))
+    # The manager's rules on a quote, alone and together, both ways along each road: each rule is feasible,
+    # impossible (even a free trip fails it) or short of matched days, and a quote that meets them all exists only
+    # when every rule is feasible. The first grid never asked for both rules, which is how a wrong combined
+    # figure went through with 108 of 108 agreeing.
+    for (o, d), (f, t), (k, total), quote in itertools.product(
+            pairs + [(d, o) for o, d in pairs],
+            [("2026-12-05", "2026-12-11"), ("2026-11-28", "2026-12-04"), ("2026-11-01", "2026-11-30")],
+            [(None, True), (1, False), (1, True), (3, True), (4, False), (4, True), (7, False), (7, True)], [None, 1400]):
+        out.append(("check_trip_quote", {"commodity": "Onion", "origin": o, "destination": d, "quantity_qtl": 20,
+                                         "trip_cost_rs": quote, "date_from": f, "date_to": t, "variety": "Red",
+                                         "min_winning_days": k, "require_break_even_total": total}))
     for c, (f, t), g, st in itertools.product(["Onion", "Tomato", "Potato"], [("2026-11-01", "2026-11-30"),
                                               ("2026-07-01", "2026-07-31")], ["market", "district"], ["median", "mean", "max"]):
         out.append(("compare_prices", {"commodity": c, "date_from": f, "date_to": t, "group_by": g, "stat": st, "limit": 10}))
@@ -82,8 +93,17 @@ Bugs in this server's tools, now fixed, each with a regression test in `tests/te
 - **The price-drop margin was in net terms although its label speaks of the price.** When the seller pays the
   4% commission, a price fall of Rs d cuts the net by Rs 0.96 d; the margin is now in price terms.
 
-A bug in the comparison itself, also fixed: trucks were matched by mandi, which fails when several trucks go
-to one mandi.
+- **The quote tool published a "highest quote that meets all your rules" when no quote met them.** Asked for
+  at least 4 winning days and no loss overall on Vinchur to Lasalgaon, 5 to 11 Dec, it gave ₹666, the break-even
+  figure, though Lasalgaon paid more on only 3 of the 6 days, so no quote wins 4. With the two yards reversed it
+  gave a break-even quote of −₹667. Each rule is now feasible, impossible or short of matched days, and the
+  combined figure exists only when every rule is feasible (`tests/test_quote_rules.py`).
+
+Bugs in the comparison itself, also fixed: trucks were matched by mandi, which fails when several trucks go
+to one mandi; and a quote's rules were compared one ceiling at a time, never together, so both implementations
+agreed on every part while one published a combined figure that the parts ruled out. The comparison now holds
+each rule's state, each ceiling and the combined figure, and "no figure" must match "no figure". The same
+change found that the checker also returned a negative break-even quote.
 
 ## Differences of definition, not bugs
 

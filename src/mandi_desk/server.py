@@ -24,7 +24,7 @@ INSTRUCTIONS = """Data: Agmarknet daily mandi prices for Maharashtra onion, toma
 
 Every result lists facts with ids. Use only those facts for numbers.
 - "Where should my trucks go" is plan_trucks. Pass the manager's rules as its arguments ("at most one truck per mandi" is max_trucks_per_mandi=1). When the result has a track record, say honestly how the rule did.
-- A transporter's quote is check_trip_quote: a price for the whole trip is trip_cost_rs, a price per quintal is trip_cost_rs_per_qtl. Never convert a per-km rate yourself.
+- A transporter's quote is check_trip_quote: a price for the whole trip is trip_cost_rs, a price per quintal is trip_cost_rs_per_qtl. Never convert a per-km rate yourself. If the result has no_quote_reason, no quote meets the manager's rules: say so, say which rule fails and why in the tool's words, and never offer another figure as the quote that meets them.
 - Call dataset_info before saying the data cannot answer something. Never forecast prices.
 - If a result has answer null, explain its reason in plain words and suggest what can be asked instead."""
 srv = MCPServer("mandi-desk", instructions=INSTRUCTIONS)
@@ -33,7 +33,8 @@ MODEL_ANSWER_KEYS = {
     "plan_trucks": ("plan", "plan_total_rs", "home_total_rs", "gain_rs", "no_home_price", "cap_cost_rs", "rule_cost_rs",
                     "close_calls"),
     "check_trip_quote": ("matched_dates", "rooms_rs", "unmatched", "quote_rs", "wins", "ties", "losses",
-                         "max_quote_for_k_rs", "k_note", "break_even_quote_rs", "highest_quote_rs"),
+                         "max_quote_for_k_rs", "k_note", "break_even_quote_rs", "break_even_state", "rules",
+                         "rules_state", "highest_quote_rs", "no_quote_reason"),
 }
 
 
@@ -206,7 +207,9 @@ def check_trip_quote(
 ) -> CallToolResult:
     """A transporter quotes a price for one trip. On the days both yards reported (the 7 days to the last date
     unless given), would that trip have beaten selling at home? Wins, ties and losses per day, the highest
-    whole-rupee quote that meets the manager's rule, and the break-even quote."""
+    whole-rupee quote that meets the manager's rules, and the break-even quote. Each rule is feasible (it has a
+    highest quote), impossible (even a free trip fails it) or short of matched days; when any rule is not feasible
+    there is no quote that meets them all, and the result says which rule fails and why."""
     a = {k: v for k, v in dict(commodity=commodity, origin=origin, destination=destination, quantity_qtl=quantity_qtl,
                                 trip_cost_rs=trip_cost_rs, trip_cost_rs_per_qtl=trip_cost_rs_per_qtl,
                                 date_from=date_from, date_to=date_to, variety=variety, strict_variety=strict_variety,

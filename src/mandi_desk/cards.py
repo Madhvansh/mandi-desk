@@ -80,6 +80,10 @@ def _label(env: dict, fid) -> str:
     return next((f["label"] for f in env.get("facts", []) if f["id"] == fid), "") if fid else ""
 
 
+def _value(env: dict, fid):
+    return next((f["value"] for f in env.get("facts", []) if f["id"] == fid), None) if fid else None
+
+
 def card(tool: str, env: dict) -> dict | None:
     ans = env.get("answer")
     if not isinstance(ans, dict):
@@ -181,8 +185,12 @@ def _quote(env: dict, ans: dict) -> dict:
     totals = [{"label": lab, "fact": ids[key]} for key, lab in
               (("wins", "Days the trip wins"), ("ties", "Ties"), ("losses", "Days it loses"),
                ("sum", "Total if it ran every day"), ("break_even", "Break-even quote"),
-               ("max_quote_for_k", "Highest quote for your rule"), ("highest", "Highest quote meeting all rules"))
+               ("max_quote_for_k", "Highest quote for your rule"), ("highest", "Highest quote meeting all rules"),
+               # a rule that no quote can meet has no figure; the card shows what the tool counted instead
+               ("free_wins", "Most days any quote can win"), ("rooms_total", "Room for freight, all days together"))
               if ids.get(key)]
+    # the tool's own words when a rule cannot be met (they are a fact too, so the reply can cite them)
+    why = ans.get("no_quote_reason") or _value(env, ids.get("break_even_none"))
     strips = [{"label": f"Each matched day at a quote of {rs(quote)}",
                "days": days,
                "legend": [{"kind": "won", "label": "trip wins", "fact": ids.get("wins")},
@@ -191,6 +199,7 @@ def _quote(env: dict, ans: dict) -> dict:
     return {"title": f"Trip from {o} to {dest}, {num(i.get('quantity_qtl'))} qtl"
                      + (f", quote {rs(quote)}" if quote is not None else ""),
             "head": ["day", f"{o} price", f"{dest} price", "room for freight", "at your quote"],
+            "note": why or None, "note_fact": (ids.get("no_quote") or ids.get("break_even_none")) if why else None,
             "rows": rows, "totals": totals, "strips": strips, "share": None}
 
 
