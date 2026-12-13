@@ -80,7 +80,7 @@ function cardHtml(call, lang) {
   const sh = c.share ? (c.share.by_language?.[lang] || c.share) : null;
   const share = sh ? `<details class="share"><summary>${esc(sh.label)}</summary><pre>${esc(sh.text)}</pre>
     <button type="button" class="copy">Copy</button> <a target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(sh.text)}">Open in WhatsApp</a></details>` : "";
-  return `<section class="card"><h3>${esc(c.title)}</h3>${table}${totals ? `<div class="tots">${totals}</div>` : ""}${strips}${share}</section>`;
+  return `<section class="card"><h3>${esc(c.title)}</h3>${c.note ? `<p class="cnote">${esc(c.note)}</p>` : ""}${table}${totals ? `<div class="tots">${totals}</div>` : ""}${strips}${share}</section>`;
 }
 
 async function ask(q) {

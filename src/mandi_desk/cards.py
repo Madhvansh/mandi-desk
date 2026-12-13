@@ -76,6 +76,10 @@ KIND = {"won": "won", "not ahead": "not_ahead", "not_ahead": "not_ahead", "staye
         "no report": "noreport", "skipped": "skipped"}
 
 
+def _label(env: dict, fid) -> str:
+    return next((f["label"] for f in env.get("facts", []) if f["id"] == fid), "") if fid else ""
+
+
 def card(tool: str, env: dict) -> dict | None:
     ans = env.get("answer")
     if not isinstance(ans, dict):
@@ -88,6 +92,7 @@ def _plan(env: dict, ans: dict) -> dict:
     i = env.get("inputs", {})
     ids = ans.get("fact_ids", {})
     origin = i.get("origin")
+    no_home = bool(ans.get("no_home_price"))      # decision D8: the home mandi has no price to compare with
     rows = []
     for t in ans.get("trucks", []):
         home = t["mandi"] == origin
@@ -100,11 +105,14 @@ def _plan(env: dict, ans: dict) -> dict:
                      [{"fact": t["fact_expected"], "sub": _d(t.get("latest_date")) if i.get("estimator", "latest") == "latest"
                        else f"median of {i.get('days', 7)} days"}],
                      [{"fact": t["fact_net"]}],
-                     [{"fact": t["fact_value"]}],
-                     worth])
-    totals = [{"label": "Plan total", "fact": ids.get("total")},
-              {"label": f"All at {origin}", "fact": ids.get("home")},
-              {"label": "Gain", "fact": ids.get("gain"), "tone": "good" if (ans.get("gain_rs") or 0) > 0 else None}]
+                     [{"fact": t["fact_value"]}]] + ([] if no_home else [worth]))
+    totals = [{"label": "Plan total", "fact": ids.get("total")}]
+    if no_home:                                   # the zero that says why there is no home row
+        totals.append({"label": f"Days {origin} reported in the window" if _label(env, ids["home_none"]).startswith("Days")
+                       else f"{origin}'s rows of this produce", "fact": ids["home_none"]})
+    else:
+        totals += [{"label": f"All at {origin}", "fact": ids.get("home")},
+                   {"label": "Gain", "fact": ids.get("gain"), "tone": "good" if (ans.get("gain_rs") or 0) > 0 else None}]
     if ids.get("cap_cost"):
         totals.append({"label": "The one-per-mandi limit costs", "fact": ids["cap_cost"]})
     ru = ans.get("runner_up") or {}
@@ -144,8 +152,10 @@ def _plan(env: dict, ans: dict) -> dict:
     texts = driver_texts(i, ans.get("trucks", []))
     return {"title": f"Where the trucks go: {num(i.get('quantity_qtl'))} qtl {i.get('variety') or ''} "
                      f"{i.get('commodity', '')} from {origin}".replace("  ", " "),
-            "head": ["", "to", "load", "road", "price used", "net per qtl", "load value",
-                     "days it beat home by more than the trip"],
+            "head": ["", "to", "load", "road", "price used", "net per qtl", "load value"]
+                    + ([] if no_home else ["days it beat home by more than the trip"]),
+            "note": (f"{origin} has no price for this, so selling at home is not an option: every truck goes out, and "
+                     f"there is no gain over home or track record to show." if no_home else None),
             "rows": rows, "totals": totals, "strips": strips,
             "share": {"label": texts["en-IN"]["label"], "text": texts["en-IN"]["text"], "by_language": texts}}
 

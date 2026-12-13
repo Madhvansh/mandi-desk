@@ -46,9 +46,13 @@ def test_quote_tie_rule(real):
                                 "trip_cost_rs": 1000, "date_from": "2026-12-05", "date_to": "2026-12-11", "variety": "Red"})["answer"]
     assert (a["wins"], a["ties"]) == (2, 1)
 
-def test_tomato_from_lasalgaon_refuses_to_move_home(real):
+def test_tomato_from_lasalgaon_never_moves_home(real):
+    """Lasalgaon has no tomato. Decision D8: the plan uses the other mandis and says home has no price; it never
+    treats another mandi as home (no home total, no gain)."""
     env = plan_trucks(real, {"commodity": "Tomato", "origin": "Lasalgaon", "quantity_qtl": 100})
-    assert env["answer"] is None and "Lasalgaon reports no Tomato" in env["reason"]
+    ans = env["answer"]
+    assert ans["no_home_price"].startswith("Lasalgaon reports no Tomato") and ans["home_total_rs"] is None
+    assert ans["gain_rs"] is None and "Lasalgaon" not in {t["mandi"] for t in ans["trucks"]}
 
 def test_compare_tomato_november(real):
     items = compare_prices(real, {"commodity": "Tomato", "date_from": "2026-11-01", "date_to": "2026-11-30", "limit": 3})["answer"]["items"]

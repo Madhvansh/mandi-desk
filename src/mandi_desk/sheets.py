@@ -41,6 +41,7 @@ def _plan(ans: dict, inp: dict) -> dict:
         body.append([t["truck"], t["mandi"], t["qtl"], t["road_km"], price or t["expected_price"], NET,
                      "={{in:per_km}}*D{r}", "=C{r}*F{r}-G{r}"])
     q_total = round(sum(t["qtl"] for t in ans["trucks"]), 6)
+    no_home = bool(ans.get("no_home_price"))      # decision D8: no home row, no gain
     home = cand.get(origin, {})
     home_price = (_price(home.get("latest_lines", [])) if latest else None) or home.get("expected_price")
     return {
@@ -54,14 +55,17 @@ def _plan(ans: dict, inp: dict) -> dict:
             "header": ["truck", "mandi", "quantity (qtl)", "road km", "expected price (₹/qtl)",
                        "net per quintal (₹)", "trip cost (₹)", "load value (₹)"],
             "body": body,
-            "footer": [["", "Plan total", "", "", "", "", "", "=SUM(H{first}:H{last})"],
-                       ["", f"Everything sold at {origin}", q_total, 0, home_price, NET, 0, "=C{r}*F{r}-G{r}"],
-                       ["", "Gain from the plan", "", "", "", "", "", "=H{foot1}-H{foot2}"]],
-            "note": (f"Change a yellow cell on the Inputs sheet and the plan recomputes. The tool's answer: plan total "
-                     f"₹{ans['plan_total_rs']}, gain ₹{ans['gain_rs']}. Prices are the median of the latest reported "
-                     f"day's rows on the Rows sheet." if latest else
-                     f"Median estimator: expected prices are the tool's values. The tool's answer: plan total "
-                     f"₹{ans['plan_total_rs']}, gain ₹{ans['gain_rs']}."),
+            "footer": ([["", "Plan total", "", "", "", "", "", "=SUM(H{first}:H{last})"]] if no_home else
+                       [["", "Plan total", "", "", "", "", "", "=SUM(H{first}:H{last})"],
+                        ["", f"Everything sold at {origin}", q_total, 0, home_price, NET, 0, "=C{r}*F{r}-G{r}"],
+                        ["", "Gain from the plan", "", "", "", "", "", "=H{foot1}-H{foot2}"]]),
+            "note": ((f"Change a yellow cell on the Inputs sheet and the plan recomputes. The tool's answer: plan total "
+                      f"₹{ans['plan_total_rs']}" + (f", gain ₹{ans['gain_rs']}" if not no_home else "")
+                      + ". Prices are the median of the latest reported day's rows on the Rows sheet." if latest else
+                      f"Median estimator: expected prices are the tool's values. The tool's answer: plan total "
+                      f"₹{ans['plan_total_rs']}" + (f", gain ₹{ans['gain_rs']}." if not no_home else "."))
+                     + (f" {origin} has no price for this produce in the window, so there is no home row and no gain."
+                        if no_home else "")),
         }],
     }
 

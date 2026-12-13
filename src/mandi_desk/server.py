@@ -30,7 +30,8 @@ Every result lists facts with ids. Use only those facts for numbers.
 srv = MCPServer("mandi-desk", instructions=INSTRUCTIONS)
 
 MODEL_ANSWER_KEYS = {
-    "plan_trucks": ("plan", "plan_total_rs", "home_total_rs", "gain_rs", "cap_cost_rs", "rule_cost_rs", "close_calls"),
+    "plan_trucks": ("plan", "plan_total_rs", "home_total_rs", "gain_rs", "no_home_price", "cap_cost_rs", "rule_cost_rs",
+                    "close_calls"),
     "check_trip_quote": ("matched_dates", "rooms_rs", "unmatched", "quote_rs", "wins", "ties", "losses",
                          "max_quote_for_k_rs", "k_note", "break_even_quote_rs", "highest_quote_rs"),
 }
@@ -175,7 +176,9 @@ def plan_trucks(
     """Where should each truck go on the next trading day? Sell at the home mandi or drive to another mandi in
     reach, after commission, handling and the truck trip. Exact best plan under the manager's rules, its gain over
     selling everything at home, what each rule costs, close calls, how far each price can fall before the plan
-    changes, and the rule's track record on history (one truck, and this whole plan)."""
+    changes, and the rule's track record on history (one truck, and this whole plan). If the home mandi has no
+    price (it does not trade this produce, or did not report in the window), selling at home is not an option:
+    the plan uses the other mandis in reach and says there is no gain over home to report."""
     a = {k: v for k, v in dict(commodity=commodity, origin=origin, quantity_qtl=quantity_qtl, variety=variety,
                                 strict_variety=strict_variety, truck_capacity_qtl=truck_capacity_qtl,
                                 truck_cost_rs_per_km=truck_cost_rs_per_km, max_km=max_km,

@@ -395,14 +395,25 @@ class TestAcceptanceRealData:
         assert u10_pq["quote_total_rs"] == 700 and u10_pq["wins"] == 2
 
     def test_origin_no_data_same_town_zero_km_and_non_geocoded(self, real_ds: ca.MandiDataset) -> None:
-        # Lasalgaon has only Onion rows -> Tomato returns answer_null naming nearby mandis
+        # Lasalgaon has only Onion rows. Decision D8 (13 Dec, replacing the earlier answer_null): the plan uses
+        # the away mandis only and never treats another mandi as home, so there is no home total and no gain.
         tom = ca.check(
             "plan_trucks",
             {"commodity": "Tomato", "origin": "Lasalgaon", "quantity_qtl": 70, "as_of": "2026-12-11"},
             dataset=real_ds,
         )
-        assert tom["answer_null"] is True
-        assert len(tom["nearby_with_prices"]) > 0
+        assert tom["answer_null"] is False and tom["no_home_price"] is True
+        assert tom["home_total_rs"] is None and tom["gain_rs"] is None and tom["track_record"] is None
+        assert "Lasalgaon" not in {p["mandi"] for p in tom["plan"]}
+        # the winning-days rule compares with home, so without a home price it still refuses, naming nearby mandis
+        tom_k = ca.check(
+            "plan_trucks",
+            {"commodity": "Tomato", "origin": "Lasalgaon", "quantity_qtl": 70, "as_of": "2026-12-11",
+             "min_winning_days": 2},
+            dataset=real_ds,
+        )
+        assert tom_k["answer_null"] is True
+        assert len(tom_k["nearby_with_prices"]) > 0
 
         # Non-geocoded origin (Kolhapur) fails plan_trucks, succeeds in check_trip_quote
         kol = ca.check(
@@ -877,8 +888,11 @@ class TestProperties:
                 continue
             r_uncap = ca.check("plan_trucks", {**args, "max_trucks_per_mandi": None}, dataset=real_ds)
             assert r_uncap["plan_total_rs"] >= r_cap["plan_total_rs"] - 1e-9
-            assert r_cap["plan_total_rs"] >= r_cap["home_total_rs"] - 1e-9
-            assert r_uncap["plan_total_rs"] >= r_uncap["home_total_rs"] - 1e-9
+            if r_cap.get("no_home_price"):          # D8: no home price, so there is no plan-vs-home property
+                assert r_cap["home_total_rs"] is None and r_uncap["home_total_rs"] is None
+            else:
+                assert r_cap["plan_total_rs"] >= r_cap["home_total_rs"] - 1e-9
+                assert r_uncap["plan_total_rs"] >= r_uncap["home_total_rs"] - 1e-9
             assert r_cap["cap_cost_rs"] == pytest.approx(r_uncap["plan_total_rs"] - r_cap["plan_total_rs"], abs=1e-6)
             checked += 1
         assert checked >= 30

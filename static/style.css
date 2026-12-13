@@ -30,6 +30,7 @@ footer { position:fixed; top:14px; right:18px; font-size:12px; color:var(--mute)
 .mut { color:var(--mute); } small.mut { font-size:11px; }
 .card { margin-top:10px; border:1px solid var(--line); border-radius:10px; padding:10px 12px; background:rgba(127,127,127,.03); }
 .card h3 { margin:0 0 6px; font-size:15px; }
+.cnote { margin:0 0 8px; font-size:13px; color:var(--warn, #8a5a00); }
 .scroll { overflow-x:auto; } .card-t td, .card-t th { white-space:nowrap; }
 .fv { color:var(--ink); font-variant-numeric:tabular-nums; text-decoration:underline dotted var(--mute); cursor:pointer; }
 .tots { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0; }

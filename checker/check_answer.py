@@ -2032,7 +2032,11 @@ def run_plan_trucks(ds: MandiDataset, args: dict[str, Any]) -> dict[str, Any]:
         )
 
     # Check if origin has price in the window (SPEC §17: never silently change home)
-    if origin not in candidates:
+    # Decision D8 (13 Dec): with no home price in the window, plan over the away mandis only. Home is never
+    # replaced; selling at home is simply not an option, so there is no home total, gain or track record.
+    no_home = origin not in candidates and min_winning_days is None and len(candidates) > 0
+    solve_origin = "__NO_ORIGIN__" if no_home else origin
+    if origin not in candidates and not no_home:
         nearby = sorted(
             [(m, _num(info["road_km"])) for m, info in candidates.items()],
             key=lambda x: (x[1], x[0]),
@@ -2049,7 +2053,7 @@ def run_plan_trucks(ds: MandiDataset, args: dict[str, Any]) -> dict[str, Any]:
             "lines": [],
         }
 
-    if candidates[origin]["reporting_days"] < min_reporting_days:
+    if not no_home and candidates[origin]["reporting_days"] < min_reporting_days:
         assumptions.append(
             {
                 "about": "origin_reporting_days",
@@ -2059,12 +2063,12 @@ def run_plan_trucks(ds: MandiDataset, args: dict[str, Any]) -> dict[str, Any]:
         )
 
     # Compute matched-day stats for every away candidate for full and remainder loads
-    origin_days = candidates[origin]["day_prices"]
-    origin_trip_cost = candidates[origin]["trip_cost"]
+    origin_days = candidates[origin]["day_prices"] if not no_home else {}
+    origin_trip_cost = candidates[origin]["trip_cost"] if not no_home else Decimal(0)
     matched_full: dict[str, tuple[int, int, list[str]]] = {}
     matched_rem: dict[str, tuple[int, int, list[str]]] = {}
     for m, info in candidates.items():
-        if m == origin:
+        if m == origin or no_home:
             continue
         extra_cost = info["trip_cost"] - origin_trip_cost
         matched_full[m] = _matched_day_stats(
@@ -2106,7 +2110,7 @@ def run_plan_trucks(ds: MandiDataset, args: dict[str, Any]) -> dict[str, Any]:
     # Solve exact plan (plus runner-up certificate)
     best_plan, runner_up, plans_evaluated = solve_plan_bruteforce(
         cand_info=candidates,
-        origin=origin,
+        origin=solve_origin,
         n_full=n_full,
         full_qtl=truck_capacity_qtl,
         rem_qtl=rem_qtl,
@@ -2115,12 +2119,15 @@ def run_plan_trucks(ds: MandiDataset, args: dict[str, Any]) -> dict[str, Any]:
         eligible_rem=elig_rem,
         find_runner_up=True,
     )
+    if best_plan is None and no_home:
+        return {"answer_null": True, "reason": f"origin '{origin}' has no price and the away mandis cannot take "
+                "every load under max_trucks_per_mandi", "resolved": resolved, "lines": []}
     assert best_plan is not None
 
     # Unconstrained solve (same min_winning_days, no per-mandi cap) -> cap_cost_rs
     unconstrained_plan, _, _ = solve_plan_bruteforce(
         cand_info=candidates,
-        origin=origin,
+        origin=solve_origin,
         n_full=n_full,
         full_qtl=truck_capacity_qtl,
         rem_qtl=rem_qtl,
@@ -2153,8 +2160,8 @@ def run_plan_trucks(ds: MandiDataset, args: dict[str, Any]) -> dict[str, Any]:
     plan_total_dec = best_plan["total_val"]
     home_total_dec = (
         quantity_qtl * candidates[origin]["net"] - Decimal(n_trucks) * origin_trip_cost
-    )
-    gain_dec = plan_total_dec - home_total_dec
+    ) if not no_home else None
+    gain_dec = (plan_total_dec - home_total_dec) if home_total_dec is not None else None
     cap_cost_dec = unconstrained_plan["total_val"] - plan_total_dec
 
     # SPEC §17 Result Invariants — checked before returning!
@@ -2168,7 +2175,7 @@ def run_plan_trucks(ds: MandiDataset, args: dict[str, Any]) -> dict[str, Any]:
     )
     assert sum_q == quantity_qtl, f"Invariant failed: sum_q {sum_q} != {quantity_qtl}"
     assert sum_load_vals == plan_total_dec, f"Invariant failed: sum_load_vals {sum_load_vals} != {plan_total_dec}"
-    assert gain_dec >= 0, f"Invariant failed: gain_rs {gain_dec} < 0"
+    assert gain_dec is None or gain_dec >= 0, f"Invariant failed: gain_rs {gain_dec} < 0"
     assert cap_cost_dec >= 0, f"Invariant failed: cap_cost_rs {cap_cost_dec} < 0"
     assert rule_cost_dec >= 0, f"Invariant failed: rule_cost_rs {rule_cost_dec} < 0"
 
@@ -2194,7 +2201,7 @@ def run_plan_trucks(ds: MandiDataset, args: dict[str, Any]) -> dict[str, Any]:
             "lines": info["lines"],
         }
         loads_detail.append(load_entry)
-        if not is_home:
+        if not is_home and not no_home:
             extra_cost = info["trip_cost"] - origin_trip_cost
             be_rs_per_qtl = _ceil_dec(extra_cost / q)
             mw, md, md_dates = matched_full[m] if q == truck_capacity_qtl else matched_rem[m]
@@ -2223,7 +2230,7 @@ def run_plan_trucks(ds: MandiDataset, args: dict[str, Any]) -> dict[str, Any]:
         sub_ef = elig_full - {m}
         sub_er = elig_rem - {m}
         # Note: if removing origin, no mandi is uncapped (every remaining away mandi still obeys max_trucks_per_mandi)
-        alt_origin = origin if m != origin else "__NO_ORIGIN__"
+        alt_origin = solve_origin if m != origin else "__NO_ORIGIN__"
         alt_plan, _, _ = solve_plan_bruteforce(
             cand_info=sub_cands,
             origin=alt_origin,
@@ -2280,7 +2287,7 @@ def run_plan_trucks(ds: MandiDataset, args: dict[str, Any]) -> dict[str, Any]:
 
     # Lines across all candidate mandis in the window, plus plan-only lines
     cand_lines = sorted({ln for info in candidates.values() for ln in info["lines"]})
-    plan_mandis = {m for m, _ in ordered_assign} | {origin}
+    plan_mandis = {m for m, _ in ordered_assign} | ({origin} if not no_home else set())
     plan_lines = sorted({ln for m in plan_mandis for ln in candidates[m]["lines"]})
 
     # Track record (optional flag so fuzzing can still run quickly or full)
@@ -2309,7 +2316,7 @@ def run_plan_trucks(ds: MandiDataset, args: dict[str, Any]) -> dict[str, Any]:
             min_winning_days=min_winning_days,
             include_full_plan=True,
         )
-        if include_track_record
+        if include_track_record and not no_home
         else None
     )
 
@@ -2333,8 +2340,9 @@ def run_plan_trucks(ds: MandiDataset, args: dict[str, Any]) -> dict[str, Any]:
         "plan": plan_list,
         "loads": loads_detail,
         "plan_total_rs": _num(plan_total_dec),
-        "home_total_rs": _num(home_total_dec),
-        "gain_rs": _num(gain_dec),
+        "home_total_rs": _num(home_total_dec) if home_total_dec is not None else None,
+        "gain_rs": _num(gain_dec) if gain_dec is not None else None,
+        "no_home_price": no_home,
         "cap_cost_rs": _num(cap_cost_dec),
         "rule_cost_rs": _num(rule_cost_dec),
         "total_km": _num(best_plan["total_km"]),
