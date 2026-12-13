@@ -28,6 +28,8 @@ ABOUT = re.compile(r"(about|around|approx\w*|roughly|nearly|almost|~|लगभ�
 MONTHS = r"(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec|january|february|march|april|june|july|august|september|october|november|december|जनवरी|फरवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|अक्टूबर|नवंबर|दिसंबर|जानेवारी|फेब्रुवारी|एप्रिल|मे|जुलै|ऑगस्ट|सप्टेंबर|ऑक्टोबर|नोव्हेंबर|डिसेंबर)"
 DATEISH = re.compile(rf"^\s*{MONTHS}\b|^\s*[-/]\d", re.IGNORECASE)
 DATE_BEFORE = re.compile(rf"{MONTHS}\.?\s*$", re.IGNORECASE)
+DAY_LIST = re.compile(rf"(?:\s*,\s*\d{{1,2}})*\s*,?\s*(?:and|&|or|to|और|व|आणि|ते|से|तथा)\s*\d{{1,2}}\s*{MONTHS}",
+                      re.IGNORECASE)
 ORDINAL_BEFORE = re.compile(r"(truck|ट्रक|line|row|लाइन)\s*(no\.?|#)?\s*$", re.IGNORECASE)
 CLAUSE_END = re.compile(r"[.;!?।\n](?=\s|$)|[.;!?।\n]")
 RUPEE_UNITS = {"rs", "rs_per_qtl"}
@@ -114,6 +116,10 @@ def _is_date_or_ordinal(text: str, tok: Token) -> bool:
         return True
     if re.match(r"\s*[-–]\s*\d{1,2}\s*" + MONTHS, after, re.IGNORECASE):
         return True
+    # a day in a list of days before a month: "7 and 8 Dec", "5, 6 and 7 Dec", "७ व ८ डिसेंबर", "7 और 8 दिसंबर"
+    if tok.value == int(tok.value) and 1 <= tok.value <= 31 and not tok.rupee and not tok.unit:
+        if DAY_LIST.match(text[tok.end:tok.end + 40]):
+            return True
     return False
 
 

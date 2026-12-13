@@ -52,6 +52,15 @@ def judge(e: dict, run: dict):
     return not why, why
 
 
+def summary(data, items):
+    by = defaultdict(list)
+    for r in data["runs"]:
+        by[r["id"]].append(judge(items[r["id"]]["expect"], r)[0])
+    n = sum(len(v) for v in by.values())
+    cost = sum(t["cost_rs"] for r in data["runs"] for t in r["turns"])
+    return (sum(sum(v) for v in by.values()), n, sum(all(v) for v in by.values()), len(by), cost)
+
+
 def main():
     files = sorted((HERE / "results").glob("run-*.json"))
     path = Path(sys.argv[1]) if len(sys.argv) > 1 else files[-1]
@@ -93,6 +102,13 @@ def main():
     lines += ["", "By language: " + ", ".join(f"{l} {sum(v)}/{len(v)}" for l, v in sorted(by_lang.items())), ""]
     if fails:
         lines += ["## Failed runs", ""] + [f"- {q} #{rep}: " + "; ".join(w) for q, rep, w in fails]
+    lines += ["", "## Every run so far (none deleted; each judged by today's scorer)", "",
+              "| run | code | k | runs passed | questions passing every run | cost |", "| --- | --- | --- | --- | --- | --- |"]
+    for fp in files:
+        d = json.loads(fp.read_text(encoding="utf-8"))
+        ok, n, allok, nq, c = summary(d, items)
+        lines.append(f"| {fp.stem[4:]} | {d.get('commit', 'before run.py recorded commits')} | {d['k']} | {ok} of {n} | "
+                     f"{allok} of {nq} | ₹{c:.2f} |")
     md = "\n".join(lines) + "\n"
     (HERE / "RESULTS.md").write_text(md, encoding="utf-8")
     print(md)

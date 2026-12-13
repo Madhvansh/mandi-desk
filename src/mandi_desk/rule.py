@@ -426,6 +426,8 @@ def plan_trucks(s: Store, a: dict) -> dict:
                      ("not_ahead", f"went, not ahead by ₹{num(close_call)}/qtl"),
                      ("no_report", "went to a mandi that did not report that day")):
         tr_ids[key] = f.add(f"Track record (one full truck): {lab}", tr[key], "days")
+    f.add("Track record (one full truck): days it went to another mandi (beat home, not ahead, or no report)",
+          tr["won"] + tr["not_ahead"] + tr["no_report"], "days")
     if tr["mean_gain"] is not None:
         f.add("Track record (one full truck): mean gain over selling at home", tr["mean_gain"], "rs_per_qtl")
     fp = plan_replay(x, s, origin, cands_fn=None, reach=reach, km=km, est=est, ser=ser, as_of=as_of,
@@ -434,7 +436,10 @@ def plan_trucks(s: Store, a: dict) -> dict:
     f.add(f"Track record (this full plan, all {len(loads)} loads): days replayed", fp["days"], "days")
     f.add("Track record (full plan): days it beat selling everything at home by more than "
           f"₹{num(close_call)}/qtl", fp["won"], "days")
+    f.add("Track record (full plan): days it went and was not ahead by more than "
+          f"₹{num(close_call)}/qtl", fp["not_ahead"], "days")
     f.add("Track record (full plan): days it kept everything at home", fp["stayed_home"], "days")
+    f.add("Track record (full plan): days it sent at least one truck away", fp["days"] - fp["stayed_home"], "days")
     f.add("Track record (full plan): days a destination did not report", fp["no_report"], "days")
     f.add("Track record (full plan): total gain over selling everything at home, on days with reports",
           fp["total_gain_rs"], "rs")

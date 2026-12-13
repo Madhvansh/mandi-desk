@@ -95,3 +95,13 @@ def test_pair_fact_may_name_either_yard():
     assert check("That quote would have beaten selling at Vinchur on only 2 days [A13].", facts, names=names).clean
     bad = check("At Nashik it won on 2 days [A13].", facts, names=names)
     assert [f.kind for f in bad.findings if f.kind == "entity"] == ["entity"]
+
+
+def test_days_listed_before_a_month_are_dates():
+    facts = {"A8": {"value": 3000, "unit": "rs", "label": "room on 7 Dec", "entity": None}}
+    for reply in ["The days it won were 7 and 8 Dec, when the room was ₹3,000 [A8].",
+                  "It won on 5, 6 and 7 Dec; the best room was ₹3,000 [A8].",
+                  "७ व ८ डिसेंबर रोजी जिंकली; सर्वात जास्त जागा ₹3,000 [A8].",
+                  "7 और 8 दिसंबर को जीती; सबसे ज़्यादा गुंजाइश ₹3,000 [A8]।"]:
+        r = check(reply, facts)
+        assert r.clean and [f.kind for f in r.findings] == ["ok"], (reply, [(f.kind, f.message) for f in r.findings])

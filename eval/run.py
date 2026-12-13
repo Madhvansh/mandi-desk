@@ -54,7 +54,11 @@ async def main():
         stats = desk.stats_view()
     path = HERE / "results" / f"run-{stamp}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"k": a.k, "stamp": stamp, "stats": stats, "runs": out}, ensure_ascii=False, indent=1), encoding="utf-8")
+    import subprocess
+    git = lambda *c: subprocess.run(["git", *c], cwd=HERE.parent, capture_output=True, text=True).stdout.strip()
+    commit = git("rev-parse", "--short", "HEAD") + (" (uncommitted changes)" if git("status", "--porcelain", "src") else "")
+    path.write_text(json.dumps({"k": a.k, "stamp": stamp, "commit": commit, "stats": stats, "runs": out},
+                               ensure_ascii=False, indent=1), encoding="utf-8")
     print("wrote", path, "| cost Rs", stats["cost_rs"])
 
 
