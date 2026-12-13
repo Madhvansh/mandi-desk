@@ -87,3 +87,12 @@ def test_drivers_message_in_three_languages_carries_the_same_numbers(real):
     assert nums["en-IN"] == nums["hi-IN"] == nums["mr-IN"]
     assert "गाडी 3: 20 क्विंटल इथेच Lasalgaon येथे विका." in by["mr-IN"]["text"]
     assert "ट्रक 1: Nashik, 70 क्विंटल, 56.8 किमी।" in by["hi-IN"]["text"]
+
+
+def test_price_used_says_median_under_the_median_estimator(real):
+    a = {**Q2, "estimator": "median"}
+    env = structured("plan_trucks", plan_trucks(real, a), a)
+    subs = {r[4][0].get("sub") for r in env["card"]["rows"]}
+    assert subs == {"median of 7 days"}
+    env = structured("plan_trucks", plan_trucks(real, Q2), Q2)
+    assert {r[4][0].get("sub") for r in env["card"]["rows"]} == {"11 Dec"}

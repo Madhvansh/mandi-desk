@@ -97,7 +97,8 @@ def _plan(env: dict, ans: dict) -> dict:
                      [{"text": t["mandi"] + (" (home)" if home else "")}],
                      [{"fact": t["fact_qtl"]}],
                      [{"fact": t["fact_km"]}] if t.get("fact_km") and not home else [{"text": "0 km", "muted": True}],
-                     [{"fact": t["fact_expected"], "sub": _d(t.get("latest_date"))}],
+                     [{"fact": t["fact_expected"], "sub": _d(t.get("latest_date")) if i.get("estimator", "latest") == "latest"
+                       else f"median of {i.get('days', 7)} days"}],
                      [{"fact": t["fact_net"]}],
                      [{"fact": t["fact_value"]}],
                      worth])
