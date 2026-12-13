@@ -27,7 +27,7 @@ Without Docker (Python 3.11+): `pip install -e ".[test]"`, then `python -m mandi
 python -m pytest                                     # or: docker compose run --rm chat python -m pytest
 ```
 
-The 492 tests need no key and no network. `tests/test_rule.py` checks the truck rule on a small input you can check by hand. `tests/test_tools.py` checks each tool's answer against known rows of the CSV. `tests/test_readme_examples.py` recomputes every figure in the examples below from the tools. `tests/test_brief_law.py` checks brief sentences mechanically: the chat service names no tool, never touches the data, and sends every tool result back to the model.
+The 509 tests need no key and no network. `tests/test_rule.py` checks the truck rule on a small input you can check by hand. `tests/test_tools.py` checks each tool's answer against known rows of the CSV. `tests/test_readme_examples.py` recomputes every figure in the examples below from the tools. `tests/test_brief_law.py` checks brief sentences mechanically: the chat service names no tool, never touches the data, and sends every tool result back to the model.
 
 ## Three questions to try
 
@@ -64,10 +64,11 @@ The data holds prices, not arrival quantities. The app checks what the data cove
 **Also try a comparison across mandis.** *Which mandis paid the most for red onion in November 2026?* By the median of each mandi's daily prices: Hingna ₹4,500 (20 days reported), Lasalgaon ₹4,400 (18 days), then Nagpur and Pimpalgaon Baswant at ₹4,250.
 
 **And a transporter's quote.** *A transporter quotes ₹1,400 for the whole trip to take 20 quintals of red onion from Vinchur to Lasalgaon. Over 5 to 11 Dec 2026, on how many days would that trip have beaten selling at Vinchur?* On 2 of the 6 days both yards reported. The break-even quote over those days is ₹666.
+Add a rule of your own: *what is the highest quote that wins on at least 4 of those days?* There is none. Lasalgaon paid more than Vinchur on only 3 of the 6 days, so even a free trip wins on 3, and the reply says so instead of offering a figure.
 
 ## How to check an answer
 
-- **Live check:** every figure in a reply carries a fact id such as `[A3]`, meaning fact 3 of tool call A. Before the reply is shown, the service matches each figure to the tool's facts, and reads the words around a loss. A verified figure shows green and links to its row. A figure that is not among the facts shows red, and so does one whose words contradict its fact, such as a loss described as a gain. When a tool says no, its reason is a fact too, so a reply that explains a no is checked the same way.
+- **Live check:** the model cites a fact id such as `[A3]` (fact 3 of tool call A) beside the figures it uses. Before the reply is shown, the service checks every figure in it, cited or not, against the tool's facts, and reads the words around a loss. A verified figure shows green and links to its row. A figure that is not among the facts shows red, and so does one whose words contradict its fact, such as a loss described as a gain. When a tool says no, its reason is a fact too, so a reply that explains a no is checked the same way.
 - **Receipt and card:** under each reply, the tool call and its arguments, the rule, the assumptions, what was left out, and the CSV line numbers with a `sed` command to print them. Beside it, the tool's own answer as a table, built from facts only.
 - **Excel download:** its formulas point at the source rows. Change the truck cost on the Inputs sheet and the plan total recomputes in the spreadsheet itself.
 - **Second implementation:** `checker/` recomputes each answer separately, in pandas.

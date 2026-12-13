@@ -79,6 +79,17 @@ def test_transporters_quote(real):
         f"break-even quote over those days is {rs(a['break_even_quote_rs'])}")
 
 
+def test_transporters_quote_with_a_rule_no_quote_can_meet(real):
+    e = check_trip_quote(real, {"commodity": "Onion", "origin": "Vinchur", "destination": "Lasalgaon", "quantity_qtl": 20,
+                                "trip_cost_rs": 1400, "date_from": "2026-12-05", "date_to": "2026-12-11",
+                                "min_winning_days": 4})
+    a = e["answer"]
+    assert a["rules_state"] == "impossible" and a.get("highest_quote_rs") is None
+    free_wins = fact(e, "Days Lasalgaon paid more than")
+    has("highest quote that wins on at least 4 of those days", "There is none",
+        f"on only {free_wins} of the {len(a['matched_dates'])} days, so even a free trip wins on {free_wins}")
+
+
 def test_q1_with_the_date_changed_is_a_no_with_its_last_and_next_report(real):
     """README: change the date of question 1 to 10 Nov 2026 and the answer is no."""
     from mandi_desk.tools import get_prices

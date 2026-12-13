@@ -44,7 +44,8 @@ function receipt(call) {
   const sed = lines.length ? `sed -n '1p;${lines.slice(0, 40).join("p;")}p' data/prices.csv` : "";
   // a "no" has no rows to show: the server says how to count the rows it is about, and what that prints
   const checks = (e.checks || []).map((k) => `<p class="lines">Check the no yourself: <code>${esc(k.cmd)}</code> counts ${esc(k.counts)} in the CSV and prints ${esc(String(k.prints))}${k.note ? ` (${esc(k.note)})` : ""}.</p>`).join("");
-  const ag = call.agreement?.status && call.agreement.status !== "unavailable" ? `<span class="agree">${esc(call.agreement.status === "agree" ? "recomputed independently: 2 of 2 agree" : "the two implementations " + call.agreement.status)}</span>` : "";
+  const agr = (call.envelope || {}).agreement;   // the chat response carries it inside the tool result
+  const ag = agr?.status && agr.status !== "unavailable" ? `<span class="agree">${esc(agr.status === "agree" ? "recomputed independently: 2 of 2 agree" : "the two implementations " + agr.status)}</span>` : "";
   const exc = (e.excluded || []).slice(0, 20).map((x) => `<li>${esc(x.mandi || "line " + x.line)}: ${esc(x.reason)}</li>`).join("");
   const assum = (e.assumptions || []).map((x) => `<li>${esc(x.about)}: ${esc(x.chose)}${x.other ? ` <i>(${esc(x.other)})</i>` : ""}</li>`).join("");
   return `<details><summary>Receipt ${call.letter}: ${call.tool} · ${call.latency_ms} ms${ag}</summary>

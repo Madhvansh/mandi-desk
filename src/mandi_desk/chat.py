@@ -38,6 +38,40 @@ How to answer:
 - Answer in the language of the question (English, Hindi or Marathi, in its script), in 2 to 4 short sentences. Keep mandi names as the tools give them."""
 
 
+def say(line: str) -> None:
+    """One line on the service's own terminal (`docker compose logs chat`). Never the key, never a payload."""
+    try:
+        print(line, flush=True)
+    except UnicodeEncodeError:                     # a console that cannot print ₹ or Devanagari must not fail the turn
+        print(line.encode("ascii", "backslashreplace").decode("ascii"), flush=True)
+    except Exception:
+        pass
+
+
+def clip(text: str, n: int) -> str:
+    text = " ".join(str(text).split())
+    return text if len(text) <= n else text[: n - 1] + "…"
+
+
+def result_line(env: dict, view: dict, is_error: bool) -> str:
+    """What a tool sent back, in one line: how many facts, from which CSV lines. Reads only the generic result
+    shape (facts with their lines), so it holds for any tool the server offers."""
+    if is_error or (not env and view.get("error")):
+        return "error: " + clip(view.get("error", "the tool failed"), 160)
+    facts = env.get("facts") or []
+    used = env.get("lines_used") or sorted({ln for f in facts for ln in (f.get("lines") or [])})
+    direct = sorted({ln for f in facts if 0 < len(f.get("lines") or []) <= 3 for ln in f["lines"]})
+    parts = [f"{len(facts)} fact{'' if len(facts) == 1 else 's'}"]
+    if used:
+        parts.append(f"from {len(used)} CSV line{'' if len(used) == 1 else 's'}"
+                     + (f" ({used[0]} to {used[-1]})" if len(used) > 1 else f" ({used[0]})"))
+    if direct and len(used) > len(direct):
+        parts.append("figures read straight from lines " + ", ".join(str(x) for x in direct[:12])
+                     + (" …" if len(direct) > 12 else ""))
+    head = "no answer: " + clip(env.get("reason") or "", 140) + "; " if env.get("answer") is None and env.get("reason") else ""
+    return head + " ".join(parts)
+
+
 def system_prompt(server_instructions: str | None) -> str:
     """Byte-stable for the whole session, so Token Factory can serve it from its prompt cache."""
     if not server_instructions:
@@ -271,6 +305,7 @@ class Desk:
         c.messages.append({"role": "user", "content": text})
         c.user_nums |= numbers.user_numbers(text)
         self.trace(c, {"event": "user", "text": text})
+        say(f"[{c.id}] question: {clip(text, 200)}")
         status, new_calls = [], []
         usage_sum = {"prompt_tokens": 0, "cached_tokens": 0, "completion_tokens": 0, "reasoning_tokens": 0}
         spent, reply, err = 0.0, "", None
@@ -310,8 +345,12 @@ class Desk:
                     args = json.loads(fn.get("arguments") or "{}")
                 except json.JSONDecodeError:
                     args = {}
+                say(f"[{c.id}] tool call {letter(c.n_calls)}: {fn.get('name', '')} "
+                    f"{clip(json.dumps(args, ensure_ascii=False), 400)}")
                 call = await self.call_tool(c, fn.get("name", ""), args)
                 new_calls.append(call)
+                say(f"[{c.id}] tool result {call.letter}: {result_line(call.envelope, call.view, call.is_error)}"
+                    f" [{call.latency_ms} ms]")
                 self.trace(c, {"event": "tool", "call": call.letter, "tool": call.tool, "args": call.args,
                                "latency_ms": call.latency_ms, "diff": call.diff, "view": call.view,
                                "agreement": call.envelope.get("agreement")})
@@ -344,6 +383,10 @@ class Desk:
             "model": getattr(self.model, "model", MODEL),
         }
         self.trace(c, {"event": "reply", "reply": reply, "checks": counts, "usage": usage_sum, "cost_rs": spent})
+        flagged = sum(counts.get(k, 0) for k in ("mismatch", "stray", "entity", "unknown", "direction"))
+        say(f"[{c.id}] reply: " + (f"model error: {clip(err, 160)}" if service_msg else
+                                   f"{counts.get('ok', 0)} figures checked against the facts, {flagged} flagged")
+            + f" [{out['latency_ms']} ms, Rs {spent:.3f}]")
         return out
 
     def stats_view(self) -> dict:

@@ -186,7 +186,10 @@ if STATIC.exists():
 
 def main():
     import uvicorn
-    uvicorn.run("mandi_desk.app:app", host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", "8080")))
+    # The terminal shows one line per question, tool call, tool result and reply (see chat.say); the per-request
+    # access lines for the page's own files would bury them. ACCESS_LOG=1 brings them back.
+    uvicorn.run("mandi_desk.app:app", host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", "8080")),
+                access_log=os.environ.get("ACCESS_LOG", "") == "1")
 
 
 if __name__ == "__main__":
