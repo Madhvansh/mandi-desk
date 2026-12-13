@@ -10,5 +10,13 @@
  "20261213-075409": {
   "text": "later commits (c0853c3 number check, 0fccd9f get_prices) do not touch this question's tool; the number check change was replayed on its replies with no finding changed",
   "concurrency": 2
+ },
+ "20261213-123903": {
+  "text": "the three brief-B27 refusal questions, live on 89b8c61 (refusals carry their reason as a fact). As run: q1-nov-gap 4 of 4; q2-nov-gap: in 3 of 4 runs the model widened the window to 30 days itself and said so, and three replies were flagged for right figures (7-day, the 30 days it chose, 70 + 20 = 90 qtl at home added by the model); quote-nov-gap: one reply flagged for '2 of those days' against '2 days'. The expectation for q2-nov-gap was changed after this run from 'the last call refused' to 'the first call refused': widening the window and saying so is a fair answer",
+  "concurrency": 2
+ },
+ "20261213-123903-replay": {
+  "text": "the same 16 replies judged on the code with the fixes that run prompted (hyphenated units, a call's own arguments count like the user's numbers, the plan states what several loads to one mandi add up to, a cited figure may drop a unit the tool wrote); every tool call re-run, no model call. A live rerun was not made: it would cost about Rs 1 and pass the Rs 15 build budget",
+  "concurrency": 2
  }
 }

@@ -25,12 +25,13 @@ Without Docker (Python 3.11+): `pip install -e ".[test]"`, then `python -m mandi
 python -m pytest                                     # or: docker compose run --rm chat python -m pytest
 ```
 
-The 460 tests need no key and no network. `tests/test_rule.py` checks the truck rule on a small input you can check by hand. `tests/test_tools.py` checks each tool's answer against known rows of the CSV. `tests/test_readme_examples.py` recomputes every figure in the examples below from the tools. `tests/test_brief_law.py` checks brief sentences mechanically: the chat service names no tool, never touches the data, and sends every tool result back to the model.
+The 474 tests need no key and no network. `tests/test_rule.py` checks the truck rule on a small input you can check by hand. `tests/test_tools.py` checks each tool's answer against known rows of the CSV. `tests/test_readme_examples.py` recomputes every figure in the examples below from the tools. `tests/test_brief_law.py` checks brief sentences mechanically: the chat service names no tool, never touches the data, and sends every tool result back to the model.
 
 ## Three questions to try
 
 **1. A lookup.** *What did red onion fetch at Lasalgaon on 10 Dec 2026?*
 The modal price was ₹2,300 a quintal, with a range of ₹700 to ₹2,880. This comes from line 26148 of `data/prices.csv`: `sed -n '26148p' data/prices.csv`.
+Change the date to 10 Nov 2026 and the answer is no: Lasalgaon reported nothing from 5 to 12 Nov, around Diwali. The reply says so, gives its last and next report (4 and 13 Nov), and names the nearest yards that reported that day.
 
 **2. A rule and a recommendation.** *I have 160 quintals of red onion at Lasalgaon and our trucks carry 70 quintals. At most one truck per mandi, within 150 km. Where should each truck go, and how much more do we make than selling everything at Lasalgaon?*
 
@@ -54,12 +55,12 @@ The data holds prices, not arrival quantities. The app checks what the data cove
 
 ## How to check an answer
 
-- **Live check:** every figure in a reply carries a fact id such as `[A3]`, meaning fact 3 of tool call A. Before the reply is shown, the service matches each figure to the tool's facts, and reads the words around a loss. A verified figure shows green and links to its row. A figure that is not among the facts shows red, and so does one whose words contradict its fact, such as a loss described as a gain.
+- **Live check:** every figure in a reply carries a fact id such as `[A3]`, meaning fact 3 of tool call A. Before the reply is shown, the service matches each figure to the tool's facts, and reads the words around a loss. A verified figure shows green and links to its row. A figure that is not among the facts shows red, and so does one whose words contradict its fact, such as a loss described as a gain. When a tool says no, its reason is a fact too, so a reply that explains a no is checked the same way.
 - **Receipt and card:** under each reply, the tool call and its arguments, the rule, the assumptions, what was left out, and the CSV line numbers with a `sed` command to print them. Beside it, the tool's own answer as a table, built from facts only.
 - **Excel download:** its formulas point at the source rows. Change the truck cost on the Inputs sheet and the plan total recomputes in the spreadsheet itself.
 - **Second implementation:** `checker/` recomputes each answer separately, in pandas.
 
 ## More
 
-- [docs/DETAILS.md](docs/DETAILS.md): each check in full; voice in Marathi, Hindi or English (Sarvam Saaras v4 and Bulbul v4-flash); how we know it works (on the current code all 60 repeatability runs on the real model pass, and a second implementation agrees on 681 of 684 real-data questions); and the code layout.
+- [docs/DETAILS.md](docs/DETAILS.md): each check in full; voice in Marathi, Hindi or English (Sarvam Saaras v4 and Bulbul v4-flash); how we know it works (on the current code all 72 repeatability runs on the real model pass, and a second implementation agrees on 681 of 684 real-data questions); and the code layout.
 - [DESIGN.md](DESIGN.md): the design note. [transcripts/](transcripts/README.md): the coding-agent sessions, with an index of the decisions.

@@ -68,3 +68,13 @@ def test_transporters_quote(real):
     a = e["answer"]
     has(f"On {a['wins']} of the {len(a['matched_dates'])} days both yards reported",
         f"break-even quote over those days is {rs(a['break_even_quote_rs'])}")
+
+
+def test_q1_with_the_date_changed_is_a_no_with_its_last_and_next_report(real):
+    """README: change the date of question 1 to 10 Nov 2026 and the answer is no."""
+    from mandi_desk.tools import get_prices
+    e = get_prices(real, {"commodity": "Onion", "market": "Lasalgaon", "variety": "Red", "date": "2026-11-10"})
+    assert e["answer"] is None
+    assert "(last report before: 4 Nov 2026, next after: 13 Nov 2026)" in e["reason"]
+    days = {d for (d,) in real.q("SELECT DISTINCT d FROM rows WHERE mandi = 'Lasalgaon' AND d BETWEEN '2026-11-05' AND '2026-11-12'")}
+    assert days == set()                                   # nothing from 5 to 12 Nov
