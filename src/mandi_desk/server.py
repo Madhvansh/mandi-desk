@@ -30,7 +30,7 @@ Every result lists facts with ids. Use only those facts for numbers.
 srv = MCPServer("mandi-desk", instructions=INSTRUCTIONS)
 
 MODEL_ANSWER_KEYS = {
-    "plan_trucks": ("plan", "plan_total_rs", "home_total_rs", "gain_rs", "no_home_price", "cap_cost_rs", "rule_cost_rs",
+    "plan_trucks": ("plan", "plan_total_rs", "home_total_rs", "gain_rs", "no_home_price", "variety_note", "cap_cost_rs", "rule_cost_rs",
                     "close_calls"),
     "check_trip_quote": ("matched_dates", "rooms_rs", "unmatched", "quote_rs", "wins", "ties", "losses",
                          "max_quote_for_k_rs", "k_note", "break_even_quote_rs", "break_even_state", "rules",

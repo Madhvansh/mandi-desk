@@ -12,6 +12,6 @@ eval/results/traces-*/
 transcripts/.private/
 transcripts/sessions/
 
-# leftovers in the working folder that must never be committed
+# leftovers of build lanes that must never be committed (ui-proposal holds a browser profile)
 ui-proposal/
 checker/STATE.md

@@ -248,7 +248,12 @@ class Ctx:
         self.d = d
         return self
 
-    def variety(self, mandis_for_default: list[str], d_from: dt.date, d_to: dt.date):
+    def variety(self, mandis_for_default: list[str], d_from: dt.date, d_to: dt.date, home: Optional[str] = None):
+        """home: the manager's own yard, for a plan. With no variety named, the plan reads the label that yard itself
+        reported, because that is what the lot would sell as at home. Until 13 Dec the default was the label most
+        reported in reach: for tomato at Mumbai that was Local, Mumbai had only Other, so the plan found no home
+        price and sent the load 133.5 km for less than Mumbai's own price."""
+        self.variety_note = None
         strict = bool(self.a.get("strict_variety"))
         v = self.a.get("variety")
         if v:
@@ -264,15 +269,32 @@ class Ctx:
         else:
             mode = "raw" if strict else "grp"
             rows = self.s.q("SELECT variety, count(*) FROM daily WHERE mode = ? AND commodity = ? AND d BETWEEN ? AND ? "
-                            "AND list_contains(?, mandi) GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 1",
+                            "AND list_contains(?, mandi) GROUP BY 1 ORDER BY 2 DESC, 1",
                             [mode, self.c, d_from, d_to, mandis_for_default])
             if not rows:
                 return self.fail(f"no {self.c} prices in reach between {dfmt(d_from)} and {dfmt(d_to)}")
-            self.mode, self.v = mode, rows[0][0]
-            self.assumptions.append({"about": "variety", "chose": f"{self.v} (the most reported {self.c} variety "
-                                     f"in reach in the window)", "other": "name a variety to change it"})
+            top = rows[0][0]
+            own = self.s.q("SELECT variety, count(DISTINCT d) FROM daily WHERE mode = ? AND commodity = ? AND d BETWEEN ? "
+                           "AND ? AND mandi = ? GROUP BY 1 ORDER BY 2 DESC, 1", [mode, self.c, d_from, d_to, home]) if home else []
+            if own and own[0][0] != top:
+                v, n = own[0]
+                n_days, in_reach, at_home = (d_to - d_from).days + 1, dict(rows), dict(own)
+                self.mode, self.v = mode, v
+                self.assumptions.append({"about": "variety", "chose": f"{v} (the {self.c} label {home} itself reported, "
+                                         f"on {n} of the {n_days} days)",
+                                         "other": f"{top} is the most reported label nearby; name it to plan with it"})
+                self.variety_note = (
+                    f"No variety was named. {home} itself reported {self.c} as {v} on {n} of the {n_days} days to "
+                    f"{dfmt(d_to)} and " + (f"as {top} on {at_home[top]}" if top in at_home else f"never as {top}")
+                    + f", so this plan reads {v}, the label of your own yard. {top} is the most reported label among the "
+                    f"mandis in reach ({in_reach[top]} yard-days against {in_reach.get(v, 0)}). The two labels are priced "
+                    f"apart; if your lot is {top}, say so.")
+            else:
+                self.mode, self.v = mode, top
+                self.assumptions.append({"about": "variety", "chose": f"{self.v} (the most reported {self.c} variety "
+                                         f"in reach in the window)", "other": "name a variety to change it"})
         if self.mode == "grp" and self.v == "Red":
-            self.assumptions.append({"about": "Pole", "chose": "rows labelled Pole count as Red (decision D1: "
+            self.assumptions.append({"about": "Pole", "chose": "rows labelled Pole count as Red ("
                                      "the same committee labels the same crop Pole at one yard and Red at another)",
                                      "other": "set strict_variety to use only rows labelled Red"})
         return self
@@ -307,6 +329,19 @@ def estimates(s: Store, c: str, v: str, mode: str, mandis: list[str], t_from: dt
 
 # ---------------------------------------------------------------- plan_trucks
 def plan_trucks(s: Store, a: dict) -> dict:
+    """The plan, and when the variety was taken from the manager's own yard against the label most reported nearby,
+    that choice as a last fact in the tool's own words, so the reply says it before anyone books a truck."""
+    box: dict = {}
+    env = _plan_trucks(s, a, box)
+    note = box.get("variety_note")
+    if note and env.get("answer") is not None:
+        env["answer"]["variety_note"] = note
+        env["facts"] = list(env["facts"]) + [{"id": str(len(env["facts"]) + 1), "unit": "text", "value": note,
+                                              "label": "How the variety was chosen (the tool's own words)"}]
+    return env
+
+
+def _plan_trucks(s: Store, a: dict, box: dict) -> dict:
     inputs = dict(a)
     x = Ctx(s, a, "plan_trucks").commodity()
     if not x.error:
@@ -348,7 +383,8 @@ def plan_trucks(s: Store, a: dict) -> dict:
     reach[1:] = sorted(reach[1:], key=lambda m: (s.km[(origin, m)], m))     # nearest first, one order every run
     n_far = sum(1 for m, i in s.mandis.items() if i["lat"] is not None and m != origin
                 and s.km.get((origin, m), 0) > max_km)
-    x.variety(reach, w_from, w_to)
+    x.variety(reach, w_from, w_to, home=origin)
+    box["variety_note"] = x.variety_note
     if x.error:
         return null(x.error, inputs)
     x.costs()
@@ -371,6 +407,11 @@ def plan_trucks(s: Store, a: dict) -> dict:
         return _plan_without_home(s, x, inputs, origin, as_of, reach, excluded, n_far, km, est, ser, sql, params,
                                   t_plan, pick_price, days, min_days, cap_q, q_total, per_km, max_km, cap, estimator,
                                   close_call, k_rule, w_from, w_to)
+    if home_e["reporting_days"] < min_days:      # home needs one report, the others min_days: say so when it matters
+        n_home = home_e["reporting_days"]
+        x.assumptions.append({"about": "home price", "chose": f"{origin} reported on {n_home} of the {days} days; its "
+                              f"latest price is used (the {min_days}-day minimum applies to the other mandis only)",
+                              "other": "set days to widen the window"})
     cands = [origin]
     for m in reach[1:]:
         e = est.get((m, t_plan))
@@ -594,7 +635,7 @@ def plan_trucks(s: Store, a: dict) -> dict:
          "other": "set as_of to plan from another day"},
         {"about": "estimate", "chose": ("the latest report in the window" if estimator == "latest" else
                                         f"the median of the {days}-day window"),
-         "other": "estimator=median (latest won the replay on this data: SPEC §6)"},
+         "other": "estimator=median (the latest price is used because no other estimate beat it on held-out months: eval/estimators/)"},
         {"about": "prices", "chose": "modal prices are history, not offers; confirm a rate before sending a truck",
          "other": ""},
         {"about": "track record", "chose": "the first track record replays one full truck; the second replays this "
@@ -786,7 +827,7 @@ def _plan_without_home(s, x, inputs, origin, as_of, reach, excluded, n_far, km, 
          "other": "set as_of to plan from another day"},
         {"about": "estimate", "chose": ("the latest report in the window" if estimator == "latest" else
                                         f"the median of the {days}-day window"),
-         "other": "estimator=median (latest won the replay on this data: SPEC §6)"},
+         "other": "estimator=median (the latest price is used because no other estimate beat it on held-out months: eval/estimators/)"},
         {"about": "prices", "chose": "modal prices are history, not offers; confirm a rate before sending a truck",
          "other": ""},
     ]
