@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = Path(os.environ.get("MANDI_DATA", ROOT / "data"))
 CACHE_DIR = Path(os.environ.get("MANDI_CACHE", ROOT / ".cache"))
 FILES = ("prices.csv", "markets.csv", "distances.csv", "aliases.csv")
+READ_CONFIG = {"enable_external_access": "false"}
 SCHEMA_VERSION = "4"
 VARIETY_GROUPS = [("Red", "Red"), ("Pole", "Red")]   # D1: Pole counts as Red unless strict
 
@@ -112,8 +113,7 @@ class Store:
         self.cache_dir = Path(cache_dir or CACHE_DIR)
         self.digests = {f: _digest(self.data_dir / f) for f in FILES}
         self.path = self._build_if_needed()
-        self._con = duckdb.connect(str(self.path), read_only=True,
-                                   config={"enable_external_access": "false"})
+        self._con = duckdb.connect(str(self.path), read_only=True, config=READ_CONFIG)
         self._lock = threading.Lock()
         self._load_reference()
 
@@ -126,7 +126,9 @@ class Store:
         path = self.cache_dir / "mandi.duckdb"
         if path.exists():
             try:
-                with duckdb.connect(str(path), read_only=True) as c:
+                # same settings as the reading connection: DuckDB refuses a second connection to one file with
+                # different settings, and that refusal used to be taken as "stale" and trigger a needless rebuild
+                with duckdb.connect(str(path), read_only=True, config=READ_CONFIG) as c:
                     fp = c.execute("SELECT value FROM meta WHERE key = 'fingerprint'").fetchone()
                 if fp and fp[0] == self._fingerprint():
                     return path
