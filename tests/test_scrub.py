@@ -56,3 +56,31 @@ def test_local_folders_become_home_relative(tmp_path):
     sc = make(tmp_path)
     out = sc.text('cd "/c/Users/someone/Downloads/DSA TRACKER/Sarvam/sde/mandi-desk" && type C:\\Users\\someone\\x.txt')
     assert out == 'cd "~/Sarvam/sde/mandi-desk" && type ~\\x.txt' and sc.counts["local path"] == 2
+
+
+def test_a_message_typed_while_the_model_works_is_kept(tmp_path):
+    import json
+    log = tmp_path / "s.jsonl"
+    rows = [{"type": "attachment", "timestamp": "2026-12-13T09:24:59Z",
+             "attachment": {"type": "queued_command", "prompt": "pause the lanes for now", "origin": {"kind": "human"}}},
+            {"type": "attachment", "timestamp": "2026-12-13T09:25:00Z",
+             "attachment": {"type": "queued_command", "prompt": "<task-notification>done</task-notification>",
+                            "origin": {"kind": "task"}}},
+            {"type": "attachment", "timestamp": "2026-12-13T09:25:01Z",
+             "attachment": {"type": "queued_command", "origin": {"kind": "human"},
+                            "prompt": [{"type": "text", "text": "restart them [Image #1]"}, {"type": "image", "source": {}}]}}]
+    log.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+    events = list(scrub.read_claude(str(log)))
+    assert [(who, text) for _, who, text in events] == [("user", "pause the lanes for now"),
+                                                         ("user", "restart them [image removed]\n\n[1 image removed]")]
+
+
+def test_a_named_persons_background_goes_whole_and_the_mail_facts_stay(tmp_path):
+    (tmp_path / "people.txt").write_text("name \\bAsha\\b\ncue \\bex-[a-z]\ncue \\blinkedin\\b\ncue ^\\s*(-\\s+)?web search:\n"
+                                         "keep \\bcc'd\\b\n", encoding="utf-8")
+    s = make(tmp_path)
+    out = s.text("- Asha (ex-Acme) will like tests.\nThe mail cc'd Asha.\n- web search: Asha linkedin\n"
+                 "- `$ grep -i asha notes.md`\nThe product ships voice models.")
+    lines = out.split("\n")
+    assert lines[0] == "- " + scrub.PERSON and lines[2] == "- " + scrub.PERSON
+    assert lines[1] == "The mail cc'd Asha." and lines[3].startswith("- `$ grep") and lines[4].startswith("The product")

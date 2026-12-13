@@ -7,7 +7,10 @@ information before sharing."
 transcripts/.private/ is git-ignored. It holds:
   manifest.json  the session logs on this laptop, with tool, model and purpose (see the example in --help);
   redact.txt     exact strings to remove, one per line, matched case-insensitively;
-  drop.txt       regular expressions; a paragraph that matches one is removed whole.
+  drop.txt       regular expressions; a paragraph that matches one is removed whole;
+  people.txt     other people's details: lines "name <regex>", "cue <regex>", "keep <regex>". A paragraph or list item
+                 that names one of them and has a cue (past employers, education, a social profile, a guess about what
+                 they value, a web search on them) is replaced by PERSON, unless a keep pattern matches.
 
 Kept: every prompt, every model reply, the answers given in question dialogs, and each tool call in one line.
 Removed: tool output (it holds whole files, some from outside this project), model reasoning, context summaries,
@@ -49,6 +52,7 @@ def secret_like(tok: str) -> bool:
 
 
 HEXISH = re.compile(r"^(?:[0-9a-f]{32,}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$", re.I)
+PERSON = "[a Sarvam employee's background, removed as personal information]"
 REMINDER = re.compile(r"<system-reminder>.*?</system-reminder>", re.S)
 PROJECT_HINTS = ("sarvam/sde", "sarvam\\sde", "sarvam\\\\sde", "mandi-desk", "madhvansh's idea for sde sarvam",
                  "/scratchpad/", "\\scratchpad\\")
@@ -73,6 +77,12 @@ class Scrubber:
         f = private / "drop.txt"
         self.drop = [re.compile(s.strip(), re.I) for s in f.read_text(encoding="utf-8").splitlines()
                      if s.strip() and not s.startswith("#")] if f.exists() else []
+        f = private / "people.txt"
+        self.people: dict[str, list] = {"name": [], "cue": [], "keep": []}
+        for line in (f.read_text(encoding="utf-8").splitlines() if f.exists() else []):
+            kind, _, rx = line.strip().partition(" ")
+            if kind in self.people and rx.strip():
+                self.people[kind].append(re.compile(rx.strip(), re.I))
         self.counts: dict[str, int] = {}
         self.dropped: list[str] = []                             # what was removed, for the private log
 
@@ -100,9 +110,21 @@ class Scrubber:
         for r, label in self.redact:
             s, k = re.subn(re.escape(r), lambda m, lab=label: lab, s, flags=re.I)
             self._n("private string", k)
+        if self.people["name"]:
+            s = "\n".join(self._person_line(line) for line in s.split("\n"))
         if self.drop:
             s = "\n".join(self._drop_line(line) for line in s.split("\n"))
         return s
+
+    def _person_line(self, line: str) -> str:
+        """A paragraph or list item about a named person's background goes whole; the mail's plain facts stay."""
+        p = self.people
+        if not any(r.search(line) for r in p["name"]) or not any(r.search(line) for r in p["cue"]) \
+                or any(r.search(line) for r in p["keep"]):
+            return line
+        self._n("person's background")
+        self.dropped.append("person: " + line.strip()[:240])
+        return re.match(r"^(\s*(?:[-*>]\s+|\d+\.\s+)*)", line).group(1) + PERSON
 
     def _drop_line(self, line: str) -> str:
         """Remove the sentences that match a drop pattern; a line that is mostly such sentences goes whole."""
@@ -208,6 +230,18 @@ def read_claude(path: str):
             continue
         t = ist(d.get("timestamp"))
         msg = d.get("message") or {}
+        a = d.get("attachment") or {}
+        if d.get("type") == "attachment" and a.get("type") == "queued_command" and (a.get("origin") or {}).get("kind") == "human":
+            p = a.get("prompt")                                  # a message he typed while the model was working
+            items = [{"type": "text", "text": p}] if isinstance(p, str) else (p if isinstance(p, list) else [])
+            texts = [it.get("text", "") for it in items if isinstance(it, dict) and it.get("type") == "text"]
+            images = sum(1 for it in items if isinstance(it, dict) and it.get("type") == "image")
+            p = re.sub(r"\[Image #\d+\]", "[image removed]", REMINDER.sub("", "\n".join(texts)).strip())
+            if images:
+                p = (p + "\n\n" if p else "") + f"[{images} image{'s' if images > 1 else ''} removed]"
+            if p and not p.startswith(("<task-notification", "<local-command", "<command-")):
+                yield t, "user", paste_marked(p)
+            continue
         if d.get("type") == "user":
             if d.get("isCompactSummary"):
                 yield t, "note", "Claude Code ran out of context here and inserted its own summary of the earlier conversation (omitted)."
