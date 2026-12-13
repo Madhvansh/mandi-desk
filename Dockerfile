@@ -8,6 +8,8 @@ RUN pip install ".[test]"
 COPY data ./data
 COPY static ./static
 COPY tests ./tests
+COPY scripts ./scripts
+COPY README.md ./
 # Build the read-only database at image build time: a broken or changed CSV fails the build, not the demo.
 RUN python -c "from mandi_desk.db import store; s = store(); print('database ready, data ends', s.last_date)"
 RUN useradd --create-home desk && mkdir -p /app/traces && chown desk /app/traces
