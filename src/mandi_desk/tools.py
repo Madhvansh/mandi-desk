@@ -98,12 +98,14 @@ def get_prices(s: Store, a: dict) -> dict:
            "WHERE mandi = ? AND commodity = ? AND d BETWEEN ? AND ? ORDER BY d, line")
     params = [m, x.c, d_from, d_to]
     got = s.q(sql, params)
+    missing_variety = None
     if labels is not None:
         published = sorted({r[2] for r in got})
         kept = [r for r in got if r[2] in labels]
         if not kept and got:
             x.assumptions.append({"about": "variety", "chose": f"no rows labelled {a['variety']}; showing what "
                                   f"{m} published: " + ", ".join(published), "other": ""})
+            missing_variety = r.value or a["variety"]
             kept = got
         elif any(r[2] != r_req for r in kept for r_req in [s.resolve_variety(x.c, a["variety"]).value]):
             used = sorted({r[2] for r in kept})
@@ -119,6 +121,10 @@ def get_prices(s: Store, a: dict) -> dict:
     f = Facts()
     out = []
     detailed = len(got) <= 12
+    if missing_variety:          # the asked label is absent: say so as a fact, so the reply cannot pass Red off as Unhali
+        span = dfmt(d_from) if d_from == d_to else f"{dfmt(d_from)} to {dfmt(d_to)}"
+        f.add(f"Rows labelled {missing_variety} that {m} reported for {span} (the rows below carry other labels)", 0,
+              "count", entity=m)
     for line, d, var, grade, mn, mx, modal, flag, also in got:
         row = {"line": line, "date": d.isoformat(), "variety": var, "grade": grade, "min": num(mn), "max": num(mx),
                "modal": num(modal), "flag": flag, "also_published_as": list(also or [])}
@@ -137,7 +143,8 @@ def get_prices(s: Store, a: dict) -> dict:
             f.add(f"{m} {x.c}, {dfmt(dt.date.fromisoformat(d))}: median of the day's {len(rs_)} rows",
                   st.median(r["modal"] for r in rs_), "rs_per_qtl", lines=[r["line"] for r in rs_], entity=m)
     f.add("Rows returned", len(out), "count")
-    return {"answer": {"mandi": m, "commodity": x.c, "rows": out}, "facts": f.items,
+    return {"answer": {"mandi": m, "commodity": x.c, "rows": out,
+                       **({"asked_variety_not_reported": missing_variety} if missing_variety else {})}, "facts": f.items,
             "rule": "rows as published; identical rows are shown once with the other line numbers",
             "assumptions": x.assumptions, "inputs": inputs, "resolved": x.resolved,
             "coverage": f"{dfmt(d_from)} to {dfmt(d_to)}", "excluded": [], "sql": sql,

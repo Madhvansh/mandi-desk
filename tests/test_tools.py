@@ -125,3 +125,17 @@ def test_not_ranked_yards_carry_the_comparison_with_the_top(real):
     assert "below the top ranked, Panvel" in fact["label"]
     above = [f for f in e["facts"] if f["label"].startswith("Of those, mandis whose")]
     assert len(above) == 1 and above[0]["value"] == 1 and above[0]["label"].endswith(": Kamthi")
+
+
+def test_an_absent_variety_is_a_fact_not_a_silent_swap(real):
+    """Asked for summer (Unhali) onion at Lasalgaon on 10 Dec, the tool shows the Red row it has; the reply must not
+    pass Rs 2,300 off as Unhali, so the absence is a fact the model sees and can cite."""
+    from mandi_desk.server import model_view
+    e = get_prices(real, {"commodity": "Onion", "market": "Lasalgaon", "variety": "Unhali", "date": "2026-12-10"})
+    assert e["answer"]["asked_variety_not_reported"] == "Unhali"
+    assert [r["variety"] for r in e["answer"]["rows"]] == ["Red"]
+    zero = [f for f in e["facts"] if f["label"].startswith("Rows labelled Unhali that Lasalgaon reported for 10 Dec 2026")]
+    assert len(zero) == 1 and zero[0]["value"] == 0
+    assert model_view("get_prices", e)["answer"]["asked_variety_not_reported"] == "Unhali"
+    e = get_prices(real, {"commodity": "Onion", "market": "Lasalgaon", "variety": "Red", "date": "2026-12-10"})
+    assert "asked_variety_not_reported" not in e["answer"]

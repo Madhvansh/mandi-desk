@@ -43,6 +43,8 @@ def model_view(tool: str, env: dict) -> dict:
         ans = {k: ans[k] for k in MODEL_ANSWER_KEYS[tool] if ans.get(k) is not None}
     elif isinstance(ans, dict) and tool == "get_prices":
         ans = {"mandi": ans["mandi"], "commodity": ans["commodity"],
+               **({"asked_variety_not_reported": ans["asked_variety_not_reported"]}
+                  if ans.get("asked_variety_not_reported") else {}),
                "rows": [{k: r[k] for k in ("date", "variety", "grade", "min", "max", "modal", "flag")}
                         for r in ans["rows"]]}
     elif isinstance(ans, dict) and tool == "compare_prices":
