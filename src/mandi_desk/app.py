@@ -44,7 +44,8 @@ class NoKey:
     model = "none"
 
     async def complete(self, messages, tools):
-        raise RuntimeError("SARVAM_API_KEY is not set; put it in .env (see .env.example)")
+        raise RuntimeError("SARVAM_API_KEY is not set; export it in your shell or put it in .env "
+                           "(see .env.example), then start again")
 
 
 def mcp_client():

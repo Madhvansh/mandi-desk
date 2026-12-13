@@ -19,6 +19,7 @@ services:
       PORT: "8080"
       MCP_URL: http://mcp:8000/mcp
       PUBLIC_URL: http://localhost:${MANDI_PORT:-8080}
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}     # from your shell, or from .env beside this file
     env_file:
       - path: .env
         required: false
