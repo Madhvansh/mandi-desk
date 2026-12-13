@@ -166,7 +166,9 @@ class Store:
                 "SELECT m.mandi, arg_max(m.district, coalesce(p.last_d, DATE '1900-01-01')), any_value(m.town), "
                 "any_value(m.lat), any_value(m.lon), any_value(m.coord_source) FROM markets m LEFT JOIN "
                 "(SELECT market, max(arrival_date) AS last_d FROM prices GROUP BY market) p USING (market) "
-                "GROUP BY m.mandi"):  # a mandi listed under two districts takes the one of its latest rows
+                "GROUP BY m.mandi ORDER BY m.mandi"):  # a mandi listed under two districts takes the one of its latest rows
+            # ORDER BY: DuckDB returns groups in a different order from one process to the next, and this order
+            # reaches answers (the yards a refusal names, the excluded list the model reads)
             self.mandis[mandi] = {"district": district, "town": town, "lat": lat, "lon": lon, "coord_source": src}
         self.markets = dict(self.q("SELECT market, mandi FROM markets"))
         self.km = {(a, b): k for a, b, k in self.q("SELECT from_mandi, to_mandi, road_km FROM distances")}

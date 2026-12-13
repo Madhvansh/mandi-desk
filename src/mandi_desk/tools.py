@@ -11,6 +11,12 @@ from .rule import Ctx, Facts, around, dfmt, nearest_reporting, null, num
 
 LICENCE = ("Prices: Agmarknet via data.gov.in, Government Open Data License - India (GODL-India). "
            "Coordinates and road distances: © OpenStreetMap contributors (ODbL 1.0), routed with OSRM.")
+NOTES = [
+    "Pole and Red: some yards label the red crop Pole; Pole counts as Red unless strict_variety is set "
+    "(Pimpalgaon Baswant main yard from 2 Nov and Nashik from 1 Dec publish no Red rows).",
+    "In August many markets were published under two names; identical rows are counted once.",
+    "Diwali: only 0 to 3 Nashik mandis reported each day from 6 to 12 Nov. A gap is missing data, not a closure.",
+]
 NOT_IN_DATA = [
     {"field": "arrival quantities (how much came to a yard)",
      "note": "arrival_date is the date of the report, not a volume; Agmarknet publishes arrivals in a separate report"},
@@ -34,10 +40,12 @@ def dataset_info(s: Store, a: dict | None = None) -> dict:
     f.add("Mandis with road distances (can be an origin or a destination)", n_with, "count")
     comm = []
     for c, v, d0, d1, n, nm in s.q("SELECT commodity, variety, min(d), max(d), count(*), count(DISTINCT mandi) "
-                                   "FROM rows GROUP BY 1, 2 ORDER BY 1, 5 DESC"):
+                                   "FROM rows GROUP BY 1, 2 ORDER BY 1, 5 DESC, 2"):
         comm.append({"commodity": c, "variety": v, "first": d0.isoformat(), "last": d1.isoformat(), "rows": n,
                      "mandis": nm})
     districts = sorted({v["district"] for v in s.mandis.values() if v["district"]})
+    for n in NOTES:
+        f.add("A note on the data (the tool's own words)", n, "text")
     answer = {
         "commodities": comm, "districts": districts, "today": s.last_date.isoformat(),
         "units": "prices are rupees per quintal (100 kg)",
@@ -45,12 +53,7 @@ def dataset_info(s: Store, a: dict | None = None) -> dict:
                      "quintal": "100 kg", "reporting day": "a date on which the mandi uploaded at least one price",
                      "tomorrow": "the next trading day after the last date in the data"},
         "not_in_data": NOT_IN_DATA,
-        "notes": [
-            "Pole and Red: some yards label the red crop Pole; Pole counts as Red unless strict_variety is set "
-            "(Pimpalgaon Baswant main yard from 2 Nov and Nashik from 1 Dec publish no Red rows).",
-            "In August many markets were published under two names; identical rows are counted once.",
-            "Diwali: only 0 to 3 Nashik mandis reported each day from 6 to 12 Nov. A gap is missing data, not a closure.",
-        ],
+        "notes": NOTES,
         "licence": LICENCE,
     }
     return {"answer": answer, "facts": f.items, "rule": "", "assumptions": [], "inputs": {},
@@ -286,7 +289,7 @@ def name_map(s: Store) -> dict:
 def keyterms(s: Store, limit: int = 50) -> list[str]:
     """Words a speech recogniser should expect from this manager: the spoken names of the busiest yards around
     Nashik (aliases first, as people say them: Sinnar, Vinchur, Niphad), then local words for the produce."""
-    busy = [m for (m,) in s.q("SELECT mandi FROM rows GROUP BY mandi ORDER BY count(*) DESC")]
+    busy = [m for (m,) in s.q("SELECT mandi FROM rows GROUP BY mandi ORDER BY count(*) DESC, mandi")]
     near = [m for m in busy if s.mandis.get(m, {}).get("lat") is not None and "private" not in m]
     near.sort(key=lambda m: s.mandis[m]["district"] != "Nashik")   # stable: Nashik district first, busiest first
     spoken = {}

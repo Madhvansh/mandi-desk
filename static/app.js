@@ -21,6 +21,7 @@ function renderReply(text, checks, facts) {
     const seg = text.slice(c.start, c.end);
     if (c.kind === "ok") out += `<span class="n-ok" data-fact="${c.fact}" title="${esc(c.message)}">${esc(seg.replace(/\s*\[[A-Z]+\d+\]$/, ""))}</span><span class="cite">${c.fact}</span>`;
     else if (c.kind === "bare") out += `<span class="n-ok" data-fact="${c.fact}" title="${esc(facts[c.fact]?.label || "")}">${esc(c.message)}</span><span class="cite">${c.fact}</span>`;
+    else if (c.kind === "source") out += `<span class="cite" data-fact="${c.fact}" title="${esc(c.message)}">${c.fact}</span>`;
     else if (c.kind === "uncited") out += `<span class="n-grey" title="${esc(c.message)}">${esc(seg)}</span>`;
     else if (c.kind === "cluster") out += `<span class="cite${c.message ? " n-grey" : ""}" title="${esc(c.message || "sources")}">${esc(c.fact.split(",").join(" "))}</span>`;
     else out += `<span class="n-bad" title="${esc(c.message)}">${esc(seg)}</span>`;
