@@ -71,3 +71,35 @@ def test_town_name_reads_as_its_apmc_and_says_so(real):
 
 def test_mandi_under_two_district_names_takes_its_latest(real):
     assert real.mandis["Kalyan"]["district"] == "Thane"      # Agmarknet listed Kalyan APMC under Palghar to 1 Sep
+
+
+def test_winning_days_rule_applies_to_the_track_record(real):
+    """Found by the second implementation: the one-truck replay ignored the manager's rule."""
+    a = plan_trucks(real, {"commodity": "Onion", "origin": "Lasalgaon", "quantity_qtl": 100, "variety": "Red",
+                           "max_trucks_per_mandi": 1, "min_winning_days": 3})["answer"]
+    tr = a["track_record"]
+    assert [tr[k] for k in ("decision_days", "skipped", "stayed_home", "won", "not_ahead", "no_report")] == [34, 2, 28, 0, 3, 1]
+    assert tr["mean_gain"] == -56.26
+
+
+def test_quote_without_a_shared_day_says_why(real):
+    """Found by the second implementation: no shared reporting day returned an empty answer."""
+    env = check_trip_quote(real, {"commodity": "Onion", "origin": "Lasalgaon", "destination": "Nashik", "quantity_qtl": 20,
+                                  "trip_cost_rs": 1400, "date_from": "2026-11-01", "date_to": "2026-11-30", "variety": "Red"})
+    assert env["answer"] is None and "Nashik reported Unhali on 16 days" in env["reason"]
+
+
+def test_price_drop_margin_counts_partial_moves(real):
+    """The plan changes when Nashik falls Rs 22.8/qtl (the 20 qtl remainder goes home), long before Nashik drops out."""
+    a = plan_trucks(real, {"commodity": "Onion", "origin": "Lasalgaon", "quantity_qtl": 160, "variety": "Red",
+                           "estimator": "median"})["answer"]
+    nb = {x["mandi"]: x for x in a["next_best"]}
+    assert (nb["Nashik"]["drop_margin_rs_per_qtl"], nb["Nashik"]["gap_rs_per_qtl"]) == (22.8, 164.8)
+
+
+def test_price_drop_margin_is_in_price_terms_when_the_seller_pays_commission(real):
+    """Found by the second implementation: with 4% seller-paid commission a price fall of d cuts net by 0.96 d."""
+    a = plan_trucks(real, {"commodity": "Onion", "origin": "Lasalgaon", "quantity_qtl": 100, "variety": "Red",
+                           "commission_paid_by_seller": True, "truck_capacity_qtl": 100, "max_km": 80})["answer"]
+    nb = {x["mandi"]: x for x in a["next_best"]}
+    assert nb["Nashik"]["drop_margin_rs_per_qtl"] == 43

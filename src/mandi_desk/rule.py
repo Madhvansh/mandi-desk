@@ -398,10 +398,14 @@ def plan_trucks(s: Store, a: dict) -> dict:
             item["fact_gap"] = f.add(lab, gap, "rs_per_qtl", entity=m)
         if m != origin:
             dm = solver.drop_margin(loads, value, cands, origin, cap, km, m)
+            if dm is not None:
+                dm = dm / x.factor                # the solver works in net per quintal; the manager sees prices
             item["drop_margin_rs_per_qtl"] = num(dm) if dm is not None else None
             if dm is not None:
                 item["fact_margin"] = f.add(f"{m}'s price could fall by this much per quintal before the plan "
-                                            f"sends less there", dm, "rs_per_qtl", entity=m)
+                                            f"sends less there", dm, "rs_per_qtl", entity=m,
+                                            formula=(f"net margin ÷ {num(x.factor)} (seller pays commission)"
+                                                     if x.seller_pays else None))
         nb.append(item)
     close = [n["mandi"] for n in nb if n["close_call"]]
     runner = None
@@ -415,7 +419,7 @@ def plan_trucks(s: Store, a: dict) -> dict:
 
     # track records
     tr = track_record(x, s, origin, reach, km, est, ser, as_of, track_days, days, min_days, per_km, cap_q,
-                      home_km, estimator, close_call, excluded_far=None)
+                      home_km, estimator, close_call, excluded_far=None, k_rule=k_rule)
     tr_ids = {}
     f.add("Track record window (days replayed back from the last date)", track_days, "days")
     f.add("Close-call line: a gain under this per quintal counts as not ahead", close_call, "rs_per_qtl")
@@ -513,8 +517,19 @@ def _day_candidates(est, reach, origin, t, min_days):
     return cands
 
 
+def _wins_before(x, ser, origin, m, t, days, q, trip) -> int:
+    """Days in the `days` days before t on which q qtl sent to m beat selling at origin by more than the trip."""
+    wins, dd = 0, t - dt.timedelta(days=days)
+    while dd <= t - dt.timedelta(days=1):
+        a_, h_ = ser.get(m, {}).get(dd), ser.get(origin, {}).get(dd)
+        if a_ and h_ and q * (x.net(a_[0]) - x.net(h_[0])) - trip > EPS:
+            wins += 1
+        dd += dt.timedelta(days=1)
+    return wins
+
+
 def track_record(x, s, origin, reach, km, est, ser, as_of, track_days, days, min_days, per_km, cap_q, home_km,
-                 estimator, close_call, excluded_far=None) -> dict:
+                 estimator, close_call, excluded_far=None, k_rule=None) -> dict:
     """One full truck replayed on each day the origin reported, using only reports from the days before."""
     out = {"decision_days": 0, "skipped": 0, "stayed_home": 0, "won": 0, "not_ahead": 0, "no_report": 0,
            "mean_gain": None, "median_gain_went": None, "median_regret": None, "days": []}
@@ -535,6 +550,10 @@ def track_record(x, s, origin, reach, km, est, ser, as_of, track_days, days, min
 
         def netq(m, price):
             return x.net(price) - per_km * km[m] / cap_q
+
+        if k_rule:                                # the manager's winning-days rule applies on history too
+            cands = [m for m in cands if m == origin or
+                     _wins_before(x, ser, origin, m, t, days, cap_q, per_km * (km[m] - home_km)) >= k_rule]
 
         pe = {m: (est[(m, t)]["latest"] if estimator == "latest" else est[(m, t)]["median"]) for m in cands}
         pick = max(cands, key=lambda m: (netq(m, pe[m]), -km[m]))
@@ -589,21 +608,12 @@ def plan_replay(x, s, origin, cands_fn, reach, km, est, ser, as_of, track_days, 
             continue
         out["days"] += 1
         pe = {m: x.net(est[(m, t)]["latest"] if estimator == "latest" else est[(m, t)]["median"]) for m in cands}
-        w_from, w_to = t - dt.timedelta(days=days), t - dt.timedelta(days=1)
 
         def value(m, q, prices=pe):
             if m not in prices:
                 return None
-            if k_rule and m != origin:
-                trip = per_km * (km[m] - home_km)
-                wins, dd = 0, w_from
-                while dd <= w_to:
-                    a_, h_ = ser.get(m, {}).get(dd), ser.get(origin, {}).get(dd)
-                    if a_ and h_ and q * (x.net(a_[0]) - x.net(h_[0])) - trip > EPS:
-                        wins += 1
-                    dd += dt.timedelta(days=1)
-                if wins < k_rule:
-                    return None
+            if k_rule and m != origin and _wins_before(x, ser, origin, m, t, days, q, per_km * (km[m] - home_km)) < k_rule:
+                return None
             return q * prices[m] - per_km * km[m]
 
         sol = solver.solve_all(loads, value, cands, origin, cap, km)
@@ -693,10 +703,12 @@ def check_trip_quote(s: Store, a: dict) -> dict:
     ans = {"matched_dates": [r["date"] for r in rows], "rooms_rs": [r["room_rs"] for r in rows], "days": rows,
            "unmatched": unmatched, "quote_rs": num(quote) if quote is not None else None}
     if n == 0:
-        return {"answer": ans, "facts": f.items, "rule": "", "assumptions": x.assumptions, "inputs": inputs,
-                "resolved": x.resolved, "excluded": [],
-                "coverage": f"no day between {dfmt(d_from)} and {dfmt(d_to)} on which both reported",
-                "reason": "no matched days"}
+        seen = {m: s.q("SELECT variety, count(DISTINCT d) FROM rows WHERE mandi = ? AND commodity = ? AND d BETWEEN ? AND ? "
+                       "GROUP BY 1 ORDER BY 2 DESC", [m, x.c, d_from, d_to]) for m in (x.origin, x.destination)}
+        said = "; ".join(f"{m} reported " + (", ".join(f"{v} on {k} day{'s' if k != 1 else ''}" for v, k in got)
+                                              if got else f"no {x.c}") for m, got in seen.items())
+        return null(f"there is no day between {dfmt(d_from)} and {dfmt(d_to)} on which both {x.origin} and "
+                    f"{x.destination} reported {x.v} {x.c}, so the quote cannot be tested ({said})", inputs)
     rooms = [r["room_rs"] for r in rows]
     if quote is not None:
         adv = [r - quote for r in rooms]
