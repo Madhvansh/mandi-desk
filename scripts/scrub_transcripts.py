@@ -397,9 +397,17 @@ def main():
     scrub = Scrubber(private, pathlib.Path(args.env) if args.env else None)
     index_rows, written, located = [], [], {}
     for sess in man["sessions"]:
-        reader = read_claude if sess["kind"] == "claude" else read_antigravity
-        events = list(reader(sess["path"]))
-        text, stats = render(sess, events, scrub)
+        if sess["kind"] == "markdown":                          # a chat export that is already a document
+            body = pathlib.Path(sess["path"]).read_text(encoding="utf-8")
+            events = []
+            stats = {"prompts": len(re.findall(r"^### Madhvansh", body, re.M)), "replies": 0, "tool calls": 0, "answers": 0}
+            text = "\n".join([f"# {sess['title']}", "", f"- Tool: {sess['tool']}; model: {sess['model']}", f"- {sess['purpose']}",
+                              f"- {sess.get('when', '')} IST", "- A compilation of the chat he exported; images are left out. "
+                              "Removed parts are marked in brackets where they were.", "", scrub.text(body)]) + "\n"
+        else:
+            reader = read_claude if sess["kind"] == "claude" else read_antigravity
+            events = list(reader(sess["path"]))
+            text, stats = render(sess, events, scrub)
         name = f"{sess['id']}-{re.sub(r'[^a-z0-9]+', '-', sess['slug'].lower()).strip('-')}.md"
         p = out / "sessions" / name
         p.write_text(text, encoding="utf-8")
@@ -431,8 +439,8 @@ def main():
              "| file | tool and model | when (IST) | purpose | prompts | tool calls |",
              "| --- | --- | --- | --- | --- | --- |"]
     for sess, name, t0, t1, st in index_rows:
-        when = f"{t0:%d %b %H:%M} to {t1:%H:%M}" if t0 and t1 and t0.date() == t1.date() else \
-            f"{t0:%d %b %H:%M} to {t1:%d %b %H:%M}" if t0 and t1 else ""
+        when = sess.get("when") or (f"{t0:%d %b %H:%M} to {t1:%H:%M}" if t0 and t1 and t0.date() == t1.date() else
+                                    f"{t0:%d %b %H:%M} to {t1:%d %b %H:%M}" if t0 and t1 else "")
         lines.append(f"| [{name}](sessions/{name}) | {sess['tool']}, {sess['model']} | {when} | {sess['purpose']} | "
                      f"{st['prompts'] + st['answers']} | {st['tool calls']} |")
     for extra in man.get("not_here", []):
