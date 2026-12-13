@@ -48,5 +48,5 @@ def test_paste_is_marked_and_paths_outside_are_hidden():
     assert "**[Pasted in by him]**" in out and "> review text" in out and "pasted_content" not in out
     assert scrub.short_path("C:/Users/x/.claude/projects/p/memory/a.md") == "[a file outside this project]"
     assert scrub.short_path("C:/Users/x/Downloads/Other/notes.txt") == "[a file outside this project]"
-    assert scrub.short_path("C:/Users/x/Downloads/DSA TRACKER/Sarvam/sde/mandi-desk/src/x.py") == "mandi-desk/src/x.py"
+    assert scrub.short_path("C:/Users/x/work/sde/mandi-desk/src/x.py") == "mandi-desk/src/x.py"
     assert scrub.one_line("Bash", {"command": "cat ~/.claude/history.jsonl"}).startswith("ran a command on local agent")
