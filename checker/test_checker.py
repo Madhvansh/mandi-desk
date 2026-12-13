@@ -894,7 +894,7 @@ class TestProperties:
             ("Nashik", "Pune", "Tomato", "Other"),
         ]
         checked = 0
-        for _ in range(80):
+        for _ in range(160):                      # about 3 in 10 draws are checkable on this data; keep the floor
             orig, dest, comm, var = rng.choice(pairs)
             end_d = date(2026, 6, 15) + timedelta(days=rng.randint(0, 179))
             span = rng.randint(5, 25)
