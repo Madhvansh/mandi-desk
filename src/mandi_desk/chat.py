@@ -160,6 +160,8 @@ class TokenFactory:
                     data["_retries"] = attempt
                     return data
                 last = f"HTTP {r.status_code}: {r.text[:200]}"
+                if r.status_code in (401, 403):        # say what to fix, not the raw body
+                    last = f"Token Factory rejected the key (HTTP {r.status_code}); check SARVAM_API_KEY in .env: {r.text[:200]}"
                 if r.status_code not in RETRY:
                     break
                 try:                                   # honour Retry-After when the server sends one
@@ -318,8 +320,9 @@ class Desk:
             reply = reply or "I could not finish within the tool budget; please ask a narrower question."
         service_msg = bool(err and not reply)
         if service_msg:
-            reply = ("The language model is unreachable right now (" + err.split(":")[0] + "). The data tools still "
-                     "work: the receipt below shows what was computed before the failure.")
+            reply = ("The language model is unreachable right now: " + err.split(":")[0] + "."
+                     + (" The data tools still work: the receipt below shows what was computed before the failure."
+                        if new_calls else ""))
         # the number check is for the model's words; the service's own message is not checked against facts
         rep = numbers.Report() if service_msg else numbers.check(reply, c.facts, c.user_nums, self.names)
         counts = rep.counts()

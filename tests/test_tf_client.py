@@ -82,3 +82,15 @@ def test_unreachable_model_is_said_plainly_and_not_number_checked(tmp_path, monk
     asyncio.run(d.discover())
     r = asyncio.run(d.turn(None, "What did onion fetch at Lasalgaon?"))
     assert r["error"].startswith("HTTP 429") and "unreachable" in r["reply"] and r["checks"] == [] and r["clean"]
+
+
+def test_a_rejected_key_says_what_to_fix(tmp_path, monkeypatch):
+    """Token Factory answers a wrong key with HTTP 403 invalid_api_key_error. It is not retried, and the reply says
+    which setting to fix; with no tool run, it does not point at a receipt that is not there."""
+    tf, seen = client([403])
+    monkeypatch.setattr("mandi_desk.chat.TRACE_DIR", tmp_path)
+    d = Desk(NoTools(), tf)
+    asyncio.run(d.discover())
+    r = asyncio.run(d.turn(None, "What did onion fetch at Lasalgaon?"))
+    assert len(seen) == 1 and "rejected the key" in r["reply"] and "SARVAM_API_KEY" in r["reply"]
+    assert "receipt" not in r["reply"] and r["clean"]
