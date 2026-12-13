@@ -1,6 +1,6 @@
 {
  "20261213-074258": {
-  "text": "started on 5c14756; the file records the commit at its end. The commits made during the run changed a card label and the startup message, which the model never sees. The tomato question ran separately, in 075021",
+  "text": "started on 5c14756; the file records the commit at its end. The commits made during the run changed a card label and the startup message, which the model never sees. Later, f3b5391 changed only the comparison tool's answer and card, which none of these 12 questions calls, so this run also stands for f3b5391. The tomato question ran separately",
   "concurrency": 3
  },
  "20261213-075021": {

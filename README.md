@@ -25,7 +25,7 @@ Without Docker (Python 3.11+): `pip install -e ".[test]"`, then `python -m mandi
 python -m pytest -q                                  # or: docker compose run --rm chat python -m pytest -q
 ```
 
-The 441 tests need no key and no network. `tests/test_rule.py` checks the truck rule on a small input you can check by hand. `tests/test_tools.py` checks each tool's answer against known rows of the CSV. `tests/test_brief_law.py` checks brief sentences mechanically: the chat service names no tool, never touches the data, and sends every tool result back to the model.
+The 444 tests need no key and no network. `tests/test_rule.py` checks the truck rule on a small input you can check by hand. `tests/test_tools.py` checks each tool's answer against known rows of the CSV. `tests/test_brief_law.py` checks brief sentences mechanically: the chat service names no tool, never touches the data, and sends every tool result back to the model.
 
 ## Three questions to try
 
@@ -66,7 +66,8 @@ The manager can speak the question in Marathi, Hindi or English (the microphone 
 
 ## How we know it works
 
-- **Repeatability on the real model** ([eval/RESULTS.md](eval/RESULTS.md)): 13 questions in English, Hindi and Marathi (a typo, a unit swap, a follow-up, a question the data can't answer), each run 4 times in a fresh conversation. 49 of the 52 runs passed, and 12 of the 13 questions passed every time; the 13th hit Token Factory's request limit, which the client now handles. Of the figures in the replies, 438 matched a fact and 3 were flagged. Cost ₹2.71, about ₹0.05 a turn, with 81% of prompt tokens served from cache. Rerun: `python eval/run.py --k 4`.
+- **Repeatability on the real model** ([eval/RESULTS.md](eval/RESULTS.md)): 13 questions in English, Hindi and Marathi (a typo, a unit swap, a follow-up, a question the data can't answer), each run 4 times in a fresh conversation. On the current code all 52 runs pass, and no figure in the replies is flagged (447 verified against a fact). Cost ₹2.79, about ₹0.05 a turn, with 81% of prompt tokens served from cache. Every run is listed there, none deleted. Rerun: `python eval/run.py --k 4`.
+- **A fix the eval found:** one reply said a yard at ₹1,700 "was higher than" Panvel at ₹2,250. Every figure in it was cited and correct, so the number check passed it. The comparison tool now states each such comparison itself, and the eval fails a reply that contradicts one; the tomato question was then rerun.
 - **Two implementations** ([eval/DIFFERENTIAL.md](eval/DIFFERENTIAL.md)): a second agent wrote `checker/` from the specification and the CSVs alone, without seeing this code. On 684 real-data questions over all tools, the two agree on 681, across 7,832 compared numbers. The disagreements it found were four bugs in ours, now fixed with tests. The 3 left are one difference of definition (which district Kalyan belongs to). Rerun: `python scripts/differential.py` (needs pandas).
 
 ## Layout

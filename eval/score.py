@@ -72,14 +72,19 @@ def notes() -> dict:
     return {k: (v if isinstance(v, dict) else {"text": v}) for k, v in raw.items()}
 
 
-def work_line(path: Path, data: dict) -> str:
+def trace_dirs(paths):
+    ds = [p.parent / p.name.replace("run-", "traces-").replace(".json", "") for p in paths]
+    return ds if all(d.is_dir() for d in ds) else []
+
+
+def work_line(paths, datas) -> str:
     """Split each traced turn into model and tool work and the rest (mostly the client's request limiter)."""
     import datetime as dt
-    d = path.parent / path.name.replace("run-", "traces-").replace(".json", "")
-    if not d.is_dir():
+    ds = trace_dirs(paths)
+    if not ds:
         return ""
     work, rest = [], []
-    for f in d.glob("*.jsonl"):
+    for f in (f for d in ds for f in d.glob("*.jsonl")):
         cur = None
         for line in f.read_text(encoding="utf-8").splitlines():
             e = json.loads(line)
@@ -99,13 +104,41 @@ def work_line(path: Path, data: dict) -> str:
     work.sort(); rest.sort()
     return (f"; in a turn, model and tool work take median {work[len(work) // 2]:.1f} s and the rest, median "
             f"{rest[len(rest) // 2]:.1f} s, is mostly waiting for the client's request limiter (45 a minute) with "
-            f"{data.get('concurrency') or notes().get(path.stem[4:], {}).get('concurrency', 'several')} conversations at once")
+            f"{' and '.join(sorted({str(d.get('concurrency') or notes().get(p.stem[4:], {}).get('concurrency', 'several')) for p, d in zip(paths, datas)}))}"
+            f" conversations at once")
+
+
+def combine(paths, datas) -> dict:
+    """Several runs of different questions on the same code, read as one. A question in two runs is refused:
+    its runs would mix two versions of the code."""
+    if len(datas) == 1:
+        return datas[0]
+    seen = set()
+    for d in datas:
+        q = {r["id"] for r in d["runs"]}
+        if q & seen:
+            raise SystemExit(f"{sorted(q & seen)} appear in more than one of these runs")
+        seen |= q
+    if len({d["k"] for d in datas}) != 1:
+        raise SystemExit("these runs use different k")
+    pt = sum(d["stats"]["prompt_tokens"] for d in datas)
+    ct = sum(d["stats"]["cached_tokens"] for d in datas)
+    model = [json.loads(l).get("latency_ms") or 0 for dd in trace_dirs(paths) for f in dd.glob("*.jsonl")
+             for l in f.read_text(encoding="utf-8").splitlines() if '"event": "model"' in l]
+    model.sort()
+    big = max(datas, key=lambda d: d["stats"]["turns"])
+    ms = ({"p50": model[len(model) // 2], "p95": model[min(len(model) - 1, int(len(model) * 0.95))]} if model
+          else big["stats"]["model_ms"])
+    return {"k": datas[0]["k"], "runs": [r for d in datas for r in d["runs"]],
+            "stats": {**big["stats"], "prompt_tokens": pt, "cached_tokens": ct, "cached_share": ct / pt if pt else 0,
+                      "model_ms": ms}}
 
 
 def main():
     files = sorted((HERE / "results").glob("run-*.json"))
-    path = Path(sys.argv[1]) if len(sys.argv) > 1 else files[-1]
-    data = json.loads(path.read_text(encoding="utf-8"))
+    paths = [Path(a) for a in sys.argv[1:]] or [files[-1]]
+    datas = [json.loads(p.read_text(encoding="utf-8")) for p in paths]
+    data = combine(paths, datas)
     items = {i["id"]: i for i in (json.loads(l) for l in open(HERE / "questions.jsonl", encoding="utf-8"))}
     by_item, by_lang, fails = defaultdict(list), defaultdict(list), []
     turns = [t for r in data["runs"] for t in r["turns"]]
@@ -127,15 +160,16 @@ def main():
     lat = sorted(t["latency_ms"] for t in turns)
     st = data["stats"]
     lines = [f"# pass^{k} on DeepSeek V4.1 Flash (Token Factory)", "",
-             f"Run `{path.name}`: {len(by_item)} questions × {k} runs, each in a fresh conversation, through the real chat "
-             f"service and MCP server.", "",
+             f"Run{'s' if len(paths) > 1 else ''} {', '.join(f'`{p.name}`' for p in paths)}: {len(by_item)} questions × {k} runs, "
+             f"each in a fresh conversation, through the real chat service and MCP server."
+             + (" These runs ask different questions; the run table below notes the code each ran on." if len(paths) > 1 else ""), "",
              f"- **pass^1 {p1:.0%}** ({sum(sum(v) for v in by_item.values())} of {n_runs} runs pass)",
              f"- **pass^{k} {pk:.0%}** ({sum(all(v) for v in by_item.values())} of {len(by_item)} questions pass every run)",
              f"- cost ₹{cost:.2f} for {len(turns)} turns (₹{cost / len(turns):.3f} a turn); prompt tokens served from cache "
              f"{st.get('cached_share') or 0:.0%}",
              f"- latency: a whole turn median {lat[len(lat) // 2] / 1000:.1f} s, slowest {lat[-1] / 1000:.1f} s; "
              f"each model call median {st['model_ms']['p50'] / 1000:.1f} s (95th percentile {st['model_ms']['p95'] / 1000:.1f} s)"
-             + work_line(path, data),
+             + work_line(paths, datas),
              f"- figures in replies: {checks.get('ok', 0)} verified, {checks.get('bare', 0)} filled in from a bare id, "
              f"{checks.get('uncited', 0)} uncited but equal to a fact, "
              f"{checks.get('mismatch', 0) + checks.get('stray', 0) + checks.get('entity', 0) + checks.get('unknown', 0)} flagged", "",
