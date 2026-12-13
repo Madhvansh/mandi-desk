@@ -7,3 +7,7 @@ __pycache__/
 .cache/
 traces/
 eval/results/traces-*/
+
+# transcripts: the private lists stay local; session files are committed only after his read
+transcripts/.private/
+transcripts/sessions/
