@@ -35,3 +35,17 @@ def test_B16_no_router_picks_the_tool():
 def test_B18_result_goes_back_to_the_model():
     text = (ROOT / "src/mandi_desk/chat.py").read_text(encoding="utf-8")
     assert '"role": "tool"' in text and "tool_call_id" in text
+
+
+def test_B20_the_image_holds_everything_the_tests_read():
+    """'Include a test that ... runs without model credits': the README also offers to run the tests inside the
+    container, so every repo path a test reads must be copied into the image (scripts/ once was not)."""
+    import pytest
+    if not (ROOT / "Dockerfile").exists():
+        pytest.skip("running inside the image, which needs no Dockerfile")
+    copied = {m.group(1).rstrip("/") for m in re.finditer(r"^COPY\s+(\S+)\s", (ROOT / "Dockerfile").read_text(), re.M)}
+    read = set()
+    for f in (ROOT / "tests").glob("*.py"):
+        read |= set(re.findall(r'(?:ROOT|parents\[1\]) / "([A-Za-z_.]+)"', f.read_text(encoding="utf-8")))
+    read -= {"Dockerfile"}                 # this test's own read, made outside the image only
+    assert read and read <= copied | {"tests"}, f"tests read {sorted(read - copied)}, which the image lacks"
