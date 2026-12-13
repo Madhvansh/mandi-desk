@@ -27,7 +27,9 @@ function renderReply(text, checks, facts) {
     else out += `<span class="n-bad" title="${esc(c.message)}">${esc(seg)}</span>`;
     pos = c.end;
   }
-  return out + esc(text.slice(pos));
+  // The model sometimes writes **bold** or a short list though it is asked for plain sentences. Show bold as bold
+  // and keep its line breaks (the .reply-text style), so the reply never shows raw asterisks.
+  return (out + esc(text.slice(pos))).replace(/\*\*([^*\n]+?)\*\*/g, "<strong>$1</strong>");
 }
 
 function formula(call) {
@@ -105,7 +107,7 @@ async function ask(q) {
     const bad = (counts.mismatch || 0) + (counts.stray || 0) + (counts.entity || 0) + (counts.unknown || 0) + (counts.direction || 0);
     holder.innerHTML = `<div class="reply">
       ${d.status?.length ? `<div class="status">${esc(d.status.join(" · "))}</div>` : ""}
-      <div>${renderReply(d.reply, d.checks || [], d.facts || {})}</div>
+      <div class="reply-text">${renderReply(d.reply, d.checks || [], d.facts || {})}</div>
       ${(d.checks || []).filter((c) => c.kind === "entity" || c.kind === "direction").map((c) => `<div class="checks n-bad">${esc(c.message)}${c.kind === "entity" ? ` (${c.fact})` : ""}</div>`).join("")}
       <div class="checks">${counts.ok || 0} numbers checked against the data${counts.bare ? `, ${counts.bare} filled in` : ""}${bad ? ` · <b class="n-bad">${bad} flagged</b>` : ""}${counts.uncited ? ` · ${counts.uncited} not cited` : ""} · ${d.latency_ms} ms · ₹${(d.cost_rs || 0).toFixed(3)}</div>
       ${voice && d.reply ? `<button type="button" class="listen">▶ Listen</button>` : ""}
