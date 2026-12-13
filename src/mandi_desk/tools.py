@@ -7,7 +7,7 @@ import datetime as dt
 import statistics as st
 
 from .db import Store
-from .rule import Ctx, Facts, dfmt, null, num
+from .rule import Ctx, Facts, around, dfmt, nearest_reporting, null, num
 
 LICENCE = ("Prices: Agmarknet via data.gov.in, Government Open Data License - India (GODL-India). "
            "Coordinates and road distances: © OpenStreetMap contributors (ODbL 1.0), routed with OSRM.")
@@ -113,11 +113,15 @@ def get_prices(s: Store, a: dict) -> dict:
                                   "other": "set strict_variety for one label only"})
         got = kept
     if not got:
-        near = s.q("SELECT max(d) FILTER (WHERE d < ?), min(d) FILTER (WHERE d > ?) FROM rows "
-                   "WHERE mandi = ? AND commodity = ?", [d_from, d_to, m, x.c])[0]
-        hint = ", ".join(f"{lab} {dfmt(d)}" for lab, d in zip(("last report before:", "next after:"), near) if d)
-        return null(f"{m} has no {x.c} rows between {dfmt(d_from)} and {dfmt(d_to)}" + (f" ({hint})" if hint else ""),
-                    inputs, coverage=f"data runs {dfmt(s.first_date)} to {dfmt(s.last_date)}")
+        span = f"on {dfmt(d_from)}" if d_from == d_to else f"from {dfmt(d_from)} to {dfmt(d_to)}"
+        near = nearest_reporting(s, m, x.c, d_from, d_to)
+        others = f"; the nearest mandis that reported {x.c} {span}: {', '.join(near)}" if near else ""
+        if not s.q("SELECT count(*) FROM rows WHERE mandi = ? AND commodity = ?", [m, x.c])[0][0]:
+            trades = [r[0] for r in s.q("SELECT DISTINCT commodity FROM rows WHERE mandi = ? ORDER BY 1", [m])]
+            return null(f"{m} reports no {x.c} at all in this data" + (f" (it reports {', '.join(trades)})" if trades else "")
+                        + others, inputs, coverage=f"data runs {dfmt(s.first_date)} to {dfmt(s.last_date)}")
+        hint = around(s, m, x.c, d_from, d_to)
+        return null(f"{m} has no {x.c} rows {span}" + (f" ({hint})" if hint else "") + others, inputs, coverage=f"data runs {dfmt(s.first_date)} to {dfmt(s.last_date)}")
     f = Facts()
     out = []
     detailed = len(got) <= 12

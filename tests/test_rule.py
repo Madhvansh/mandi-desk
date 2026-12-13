@@ -81,3 +81,14 @@ def test_invariants_and_facts_cover_numbers(fx):
     vals = {f["value"] for f in env["facts"]}
     for n in (230, 100, 429590, 417910, 11680, 1120, 16, 4.8, 64):
         assert n in vals, n
+
+
+
+def test_a_quote_week_with_a_silent_yard_says_when_it_last_and_next_reported(real):
+    """Moving the README's quote to 5 to 11 Nov lands in Lasalgaon's Diwali closure: no day to test, and the
+    refusal says when Lasalgaon last and next reported, so the manager can pick a week that can be tested."""
+    from mandi_desk.rule import check_trip_quote
+    r = check_trip_quote(real, {"commodity": "Onion", "origin": "Vinchur", "destination": "Lasalgaon", "quantity_qtl": 20,
+                                "date_from": "2026-11-05", "date_to": "2026-11-11", "trip_cost_rs": 1400})
+    assert r["answer"] is None
+    assert r["reason"].endswith("Lasalgaon reported no Onion (last report before: 4 Nov 2026, next after: 13 Nov 2026))")

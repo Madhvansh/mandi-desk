@@ -63,6 +63,22 @@ def null(reason: str, inputs: dict, **extra) -> dict:
     return env
 
 
+def nearest_reporting(s: Store, mandi: str, c: str, d_from=None, d_to=None, limit: int = 5) -> list:
+    """Mandis that reported commodity c (between d_from and d_to when given), nearest to mandi by road first;
+    mandis with no road distance come last, by name."""
+    sql, params = "SELECT DISTINCT mandi FROM rows WHERE commodity = ? AND mandi <> ?", [c, mandi]
+    if d_from is not None:
+        sql, params = sql + " AND d BETWEEN ? AND ?", params + [d_from, d_to]
+    return sorted((r[0] for r in s.q(sql, params)), key=lambda m: (s.km.get((mandi, m), float("inf")), m))[:limit]
+
+
+def around(s: Store, mandi: str, c: str, d_from, d_to) -> str:
+    """'last report before: 4 Nov 2026, next after: 13 Nov 2026' for a mandi with no c rows in [d_from, d_to]."""
+    near = s.q("SELECT max(d) FILTER (WHERE d < ?), min(d) FILTER (WHERE d > ?) FROM rows "
+               "WHERE mandi = ? AND commodity = ?", [d_from, d_to, mandi, c])[0]
+    return ", ".join(f"{lab} {dfmt(d)}" for lab, d in zip(("last report before:", "next after:"), near) if d)
+
+
 # ---------------------------------------------------------------- shared reading of the question
 class Ctx:
     """Resolved commodity, variety mode, dates and costs for one call."""
@@ -710,8 +726,14 @@ def check_trip_quote(s: Store, a: dict) -> dict:
     if n == 0:
         seen = {m: s.q("SELECT variety, count(DISTINCT d) FROM rows WHERE mandi = ? AND commodity = ? AND d BETWEEN ? AND ? "
                        "GROUP BY 1 ORDER BY 2 DESC", [m, x.c, d_from, d_to]) for m in (x.origin, x.destination)}
-        said = "; ".join(f"{m} reported " + (", ".join(f"{v} on {k} day{'s' if k != 1 else ''}" for v, k in got)
-                                              if got else f"no {x.c}") for m, got in seen.items())
+        parts = []
+        for m, got in seen.items():
+            if got:
+                parts.append(f"{m} reported " + ", ".join(f"{v} on {k} day{'s' if k != 1 else ''}" for v, k in got))
+            else:                                  # say when the silent yard last and next reported
+                h = around(s, m, x.c, d_from, d_to)
+                parts.append(f"{m} reported no {x.c}" + (f" ({h})" if h else ""))
+        said = "; ".join(parts)
         return null(f"there is no day between {dfmt(d_from)} and {dfmt(d_to)} on which both {x.origin} and "
                     f"{x.destination} reported {x.v} {x.c}, so the quote cannot be tested ({said})", inputs)
     rooms = [r["room_rs"] for r in rows]
