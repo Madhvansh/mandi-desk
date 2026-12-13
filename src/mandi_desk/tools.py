@@ -204,8 +204,36 @@ def compare_prices(s: Store, a: dict) -> dict:
     f.add("Groups compared", len(groups), "count")
     for n_ in notes:
         x.assumptions.append({"about": "dates", "chose": n_, "other": ""})
+    # No variety named: the ranking covers the most reported label only. Yards that sold the same commodity under
+    # other labels are not ranked, but the manager should know they exist and what they paid.
+    other_labels = []
+    if not a.get("variety") and group_by == "market":
+        taken = {m for m, by_d in ser.items() if by_d}      # series() lists every mandi asked, even empty
+        rows = s.q("SELECT mandi, variety, d, median(modal_price), list(line) FROM rows WHERE commodity = ? AND "
+                   "d BETWEEN ? AND ? AND list_contains(?, mandi) GROUP BY ALL", [x.c, d_from, d_to, mandis])
+        per: dict = {}
+        for m, v, d, price, lines in rows:
+            if m in taken or s.groups.get(v, v) == x.v:
+                continue
+            g = per.setdefault((m, v), {"prices": [], "lines": [], "days": set()})
+            g["prices"].append(price)
+            g["lines"] += lines
+            g["days"].add(d)
+        best = sorted(per.items(), key=lambda kv: (-fn(kv[1]["prices"]), kv[0]))
+        for (m, v), g in best[:5]:
+            val = fn(g["prices"])
+            item = {"mandi": m, "variety": v, "value": num(val), "reporting_days": len(g["days"]),
+                    "lines": sorted(g["lines"])}
+            item["fact"] = f.add(f"Not ranked: {m} reported {x.c} only as '{v}'; its {stat} daily price", val,
+                                 "rs_per_qtl", lines=g["lines"], entity=m)
+            other_labels.append(item)
+        if per:
+            f.add(f"Mandis not ranked because they label {x.c} differently", len({m for m, _ in per}), "count")
+            x.assumptions.append({"about": "labels", "chose": f"ranked only rows labelled {x.v}",
+                                  "other": f"{len({m for m, _ in per})} more mandis sold {x.c} under other labels "
+                                           f"(listed as not ranked); name a variety to rank them"})
     lines_used = sorted({ln for _, g in groups.items() for ln in g["lines"]})
-    return {"answer": {"group_by": group_by, "stat": stat, "items": out}, "facts": f.items,
+    return {"answer": {"group_by": group_by, "stat": stat, "items": out, "other_labels": other_labels}, "facts": f.items,
             "rule": f"{stat} of each mandi's daily price (the median of that day's rows), grouped by {group_by}",
             "assumptions": x.assumptions, "inputs": {**inputs, "variety": x.v}, "resolved": x.resolved,
             "coverage": f"{dfmt(d_from)} to {dfmt(d_to)}", "excluded": [], "rows_used": len(lines_used),

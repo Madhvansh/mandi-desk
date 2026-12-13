@@ -103,3 +103,11 @@ def test_price_drop_margin_is_in_price_terms_when_the_seller_pays_commission(rea
                            "commission_paid_by_seller": True, "truck_capacity_qtl": 100, "max_km": 80})["answer"]
     nb = {x["mandi"]: x for x in a["next_best"]}
     assert nb["Nashik"]["drop_margin_rs_per_qtl"] == 43
+
+
+def test_compare_names_yards_that_use_another_label(real):
+    """Found by the second implementation: with no variety named, Kamthi (tomato labelled 'Local', median
+    Rs 2,350 in November) was silently left out of a ranking of 'Other'-labelled yards."""
+    a = compare_prices(real, {"commodity": "Tomato", "date_from": "2026-11-01", "date_to": "2026-11-30", "limit": 3})["answer"]
+    assert a["items"][0]["group"] == "Panvel"
+    assert (a["other_labels"][0]["mandi"], a["other_labels"][0]["variety"], a["other_labels"][0]["value"]) == ("Kamthi", "Local", 2350)
