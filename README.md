@@ -31,7 +31,13 @@ The 479 tests need no key and no network. `tests/test_rule.py` checks the truck 
 
 **1. A lookup.** *What did red onion fetch at Lasalgaon on 10 Dec 2026?*
 The modal price was ₹2,300 a quintal, with a range of ₹700 to ₹2,880. This comes from line 26148 of `data/prices.csv`: `sed -n '26148p' data/prices.csv`.
-Change the date to 10 Nov 2026 and the answer is no: Lasalgaon reported nothing from 5 to 12 Nov, around Diwali. The reply says so, gives its last and next report (4 and 13 Nov), and names the nearest yards that reported that day.
+Change the date to 10 Nov 2026 and the answer is no: Lasalgaon reported nothing from 5 to 12 Nov, around Diwali. The reply says so, gives its last and next report (4 and 13 Nov), and names the nearest yards that reported that day. To check the no against the data, the receipt gives a line to run:
+
+```bash
+grep -F -e ',APMC Lasalgaon,Onion,' -e ',Lasalgaon APMC,Onion,' data/prices.csv | grep -c -F -e ',2026-11-10,'
+```
+
+It counts Lasalgaon's onion rows on 10 Nov and prints 0; with `2026-11-04` it prints 2.
 
 **2. A rule and a recommendation.** *I have 160 quintals of red onion at Lasalgaon and our trucks carry 70 quintals. At most one truck per mandi, within 150 km. Where should each truck go, and how much more do we make than selling everything at Lasalgaon?*
 

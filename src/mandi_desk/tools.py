@@ -7,7 +7,7 @@ import datetime as dt
 import statistics as st
 
 from .db import Store
-from .rule import Ctx, Facts, around, dfmt, nearest_reporting, null, num
+from .rule import Ctx, Facts, around, around_dates, count_check, dfmt, last_day, lines_on, nearest_reporting, null, num
 
 LICENCE = ("Prices: Agmarknet via data.gov.in, Government Open Data License - India (GODL-India). "
            "Coordinates and road distances: © OpenStreetMap contributors (ODbL 1.0), routed with OSRM.")
@@ -119,12 +119,17 @@ def get_prices(s: Store, a: dict) -> dict:
         span = f"on {dfmt(d_from)}" if d_from == d_to else f"from {dfmt(d_from)} to {dfmt(d_to)}"
         near = nearest_reporting(s, m, x.c, d_from, d_to)
         others = f"; the nearest mandis that reported {x.c} {span}: {', '.join(near)}" if near else ""
+        cover = f"data runs {dfmt(s.first_date)} to {dfmt(s.last_date)}"
+        named = [ln for n in near for ln in lines_on(s, n, x.c, [last_day(s, n, x.c, None, d_from, d_to)])[:1]]
         if not s.q("SELECT count(*) FROM rows WHERE mandi = ? AND commodity = ?", [m, x.c])[0][0]:
             trades = [r[0] for r in s.q("SELECT DISTINCT commodity FROM rows WHERE mandi = ? ORDER BY 1", [m])]
             return null(f"{m} reports no {x.c} at all in this data" + (f" (it reports {', '.join(trades)})" if trades else "")
-                        + others, inputs, coverage=f"data runs {dfmt(s.first_date)} to {dfmt(s.last_date)}")
+                        + others, inputs, coverage=cover, lines_used=named,
+                        checks=[count_check(s, m, x.c, counts=f"{m}'s {x.c} rows in the whole file")])
         hint = around(s, m, x.c, d_from, d_to)
-        return null(f"{m} has no {x.c} rows {span}" + (f" ({hint})" if hint else "") + others, inputs, coverage=f"data runs {dfmt(s.first_date)} to {dfmt(s.last_date)}")
+        return null(f"{m} has no {x.c} rows {span}" + (f" ({hint})" if hint else "") + others, inputs, coverage=cover,
+                    lines_used=lines_on(s, m, x.c, around_dates(s, m, x.c, d_from, d_to)) + named,
+                    checks=[count_check(s, m, x.c, None, d_from, d_to, f"{m}'s {x.c} rows {span}")])
     f = Facts()
     out = []
     detailed = len(got) <= 12

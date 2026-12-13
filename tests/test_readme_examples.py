@@ -87,3 +87,9 @@ def test_q1_with_the_date_changed_is_a_no_with_its_last_and_next_report(real):
     assert "(last report before: 4 Nov 2026, next after: 13 Nov 2026)" in e["reason"]
     days = {d for (d,) in real.q("SELECT DISTINCT d FROM rows WHERE mandi = 'Lasalgaon' AND d BETWEEN '2026-11-05' AND '2026-11-12'")}
     assert days == set()                                   # nothing from 5 to 12 Nov
+    readme = README
+    shown = readme.split("To check the no against the data")[1].split("```bash\n")[1].split("\n```")[0]
+    assert e["checks"][0]["cmd"] == shown and e["checks"][0]["prints"] == 0     # the README shows the receipt's own line
+    text = (pathlib.Path(__file__).resolve().parents[1] / "data" / "prices.csv").read_text(encoding="utf-8")
+    first = [ln for ln in text.splitlines() if ",APMC Lasalgaon,Onion," in ln or ",Lasalgaon APMC,Onion," in ln]
+    assert sum(",2026-11-10," in ln for ln in first) == 0 and sum(",2026-11-04," in ln for ln in first) == 2

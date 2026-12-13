@@ -63,8 +63,11 @@ def null(reason: str, inputs: dict, **extra) -> dict:
            "inputs": inputs, "coverage": "", "excluded": []}
     env.update(extra)
     facts = list(env["facts"])
-    facts.append({"id": str(len(facts) + 1), "label": "Why there is no answer (the tool's own words)",
-                  "value": reason, "unit": "text"})
+    why = {"id": str(len(facts) + 1), "label": "Why there is no answer (the tool's own words)",
+           "value": reason, "unit": "text"}
+    if env.get("lines_used"):          # the rows either side of the gap, and of the yards it names
+        why["lines"] = list(env["lines_used"])
+    facts.append(why)
     env["facts"] = facts
     return env
 
@@ -78,11 +81,88 @@ def nearest_reporting(s: Store, mandi: str, c: str, d_from=None, d_to=None, limi
     return sorted((r[0] for r in s.q(sql, params)), key=lambda m: (s.km.get((mandi, m), float("inf")), m))[:limit]
 
 
+def around_dates(s: Store, mandi: str, c: str, d_from, d_to) -> tuple:
+    """(last day before d_from, first day after d_to) on which mandi reported any c; None where there is none."""
+    return tuple(s.q("SELECT max(d) FILTER (WHERE d < ?), min(d) FILTER (WHERE d > ?) FROM rows "
+                     "WHERE mandi = ? AND commodity = ?", [d_from, d_to, mandi, c])[0])
+
+
 def around(s: Store, mandi: str, c: str, d_from, d_to) -> str:
     """'last report before: 4 Nov 2026, next after: 13 Nov 2026' for a mandi with no c rows in [d_from, d_to]."""
-    near = s.q("SELECT max(d) FILTER (WHERE d < ?), min(d) FILTER (WHERE d > ?) FROM rows "
-               "WHERE mandi = ? AND commodity = ?", [d_from, d_to, mandi, c])[0]
+    near = around_dates(s, mandi, c, d_from, d_to)
     return ", ".join(f"{lab} {dfmt(d)}" for lab, d in zip(("last report before:", "next after:"), near) if d)
+
+
+# ---------------------------------------------------------------- checking a "no" against the CSV
+# A refusal has no rows to show, so it says how to count the rows it is about: one line anyone can run on
+# data/prices.csv, with the number it prints. Fixed strings only (grep -F): the CSV's quoting and the brackets
+# in mandi names need no escaping. tests/test_check_the_no.py holds the patterns to every mandi's real rows.
+def raw_markets(s: Store, mandi: str) -> list:
+    """The market names data/prices.csv itself uses for a mandi (the August renaming gave some mandis two)."""
+    return [r[0] for r in s.q("SELECT DISTINCT market FROM markets WHERE mandi = ? ORDER BY 1", [mandi])]
+
+
+def labels_for(s: Store, c: str, v: Optional[str], mode: str) -> Optional[list]:
+    """The CSV variety labels that a plan's (variety, mode) reads, as the daily table groups them (Pole counts
+    as Red). None when no variety was asked."""
+    if not v:
+        return None
+    if mode == "raw":
+        return [v]
+    return [r[0] for r in s.q("SELECT DISTINCT r.variety FROM rows r LEFT JOIN variety_groups g USING (variety) "
+                              "WHERE r.commodity = ? AND coalesce(g.grp, r.variety) = ? ORDER BY 1", [c, v])] or [v]
+
+
+def _csv(v: str) -> str:
+    """A value as data/prices.csv writes it: in double quotes when it holds a comma or a quote."""
+    return '"' + v.replace('"', '""') + '"' if ("," in v or '"' in v) else v
+
+
+def _sh(text: str) -> str:
+    return "'" + text.replace("'", "'\\''") + "'"
+
+
+def count_check(s: Store, mandi: str, c: str, labels: Optional[list] = None, d_from=None, d_to=None,
+                counts: str = "") -> dict:
+    """{'cmd': a grep line that counts mandi's c rows (labels, days) in data/prices.csv, 'prints': what it prints,
+    'counts': what it counts in words}. The number comes from the raw prices table, every CSV line, so it is
+    right even where rows exist but carry a quality flag (then 'note' says so)."""
+    markets = raw_markets(s, mandi)
+    pats = [f",{_csv(m)},{_csv(c)}," + (f"{_csv(v)}," if v else "") for m in markets for v in (labels or [None])]
+    days = [d_from + dt.timedelta(days=i) for i in range((d_to - d_from).days + 1)] if d_from is not None else []
+    cmd = ("grep -F " if days else "grep -c -F ") + " ".join(f"-e {_sh(p)}" for p in pats) + " data/prices.csv"
+    sql = "SELECT count(*) FROM prices WHERE list_contains(?, market) AND commodity = ?"
+    params: list = [markets, c]
+    if labels:
+        sql, params = sql + " AND list_contains(?, variety)", params + [labels]
+    if days:
+        cmd += " | grep -c -F " + " ".join(f"-e {_sh(',' + d.isoformat() + ',')}" for d in days)
+        sql, params = sql + " AND arrival_date BETWEEN ? AND ?", params + [d_from, d_to]
+    out = {"cmd": cmd, "prints": int(s.q(sql, params)[0][0]), "counts": counts}
+    if out["prints"]:
+        out["note"] = "those rows carry a quality flag, so they give no price"
+    return out
+
+
+def lines_on(s: Store, mandi: str, c: str, days, labels: Optional[list] = None) -> list:
+    """CSV lines of mandi's c rows on the given days (only those labels, when given)."""
+    days = [d for d in days if d is not None]
+    if not days:
+        return []
+    sql, params = "SELECT line FROM rows WHERE mandi = ? AND commodity = ? AND list_contains(?, d)", [mandi, c, days]
+    if labels:
+        sql, params = sql + " AND list_contains(?, variety)", params + [labels]
+    return [r[0] for r in s.q(sql + " ORDER BY line", params)]
+
+
+def last_day(s: Store, mandi: str, c: str, labels: Optional[list], d_lo, d_hi):
+    """The last day in [d_lo, d_hi] (d_lo None: open) on which mandi reported c (those labels, when given)."""
+    sql, params = "SELECT max(d) FROM rows WHERE mandi = ? AND commodity = ? AND d <= ?", [mandi, c, d_hi]
+    if d_lo is not None:
+        sql, params = sql + " AND d >= ?", params + [d_lo]
+    if labels:
+        sql, params = sql + " AND list_contains(?, variety)", params + [labels]
+    return s.q(sql, params)[0][0]
 
 
 # ---------------------------------------------------------------- shared reading of the question
@@ -545,21 +625,32 @@ def _plan_without_home(s, x, inputs, origin, as_of, reach, excluded, n_far, km, 
                        pick_price, days, min_days, cap_q, q_total, per_km, max_km, cap, estimator, close_call, k_rule,
                        w_from, w_to) -> dict:
     """Decision D8. The home mandi has no price: it never trades this produce, or it did not report in the window
-    (Lasalgaon was shut for Diwali, 5 to 12 Nov). Selling at home cannot be priced, so it is not an option: the
+    (Lasalgaon reported nothing from 5 to 12 Nov, the gap around Diwali). Selling at home cannot be priced, so it is not an option: the
     loads go to the mandis in reach that have a price, the trucks still start from home, and the answer says
     there is no gain over home and no track record against home. It never picks another home."""
     c, v = x.c, x.v
+    labels, win_from = labels_for(s, c, v, x.mode), as_of - dt.timedelta(days=days - 1)
     if not s.q("SELECT count(*) FROM rows WHERE mandi = ? AND commodity = ?", [origin, c])[0][0]:
         what = f"{origin} reports no {c} at all in this data"
         home_fact = (f"Rows of {c} that {origin} has in this data", 0, "count")
+        check, home_lines = count_check(s, origin, c, counts=f"{origin}'s {c} rows in the whole file"), []
     else:
         last = s.q("SELECT max(d) FROM rows WHERE mandi = ? AND commodity = ? AND d <= ?", [origin, c, as_of])[0][0]
         what = (f"{origin} has no {v} {c} price in the {days} days to {dfmt(as_of)}"
                 + (f" (its last {c} report before then: {dfmt(last)})" if last else ""))
         home_fact = (f"Days in the {days} days to {dfmt(as_of)} that {origin} reported {v} {c}", 0, "days")
+        check = count_check(s, origin, c, labels, win_from, as_of,
+                            f"{origin}'s {v} {c} rows from {dfmt(win_from)} to {dfmt(as_of)}")
+        home_lines = lines_on(s, origin, c, [last])
+
+    def no(reason, yards=()):
+        """A refusal with its check: home's count in the window, home's last report, the latest row of each yard."""
+        ev = home_lines + [ln for m in yards for ln in lines_on(s, m, c, [last_day(s, m, c, labels, win_from, as_of)], labels)]
+        return null(reason, inputs, checks=[check], lines_used=ev)
+
     if k_rule:
-        return null(what + "; your winning-days rule compares each trip with selling at home, so it cannot be "
-                    "tested; ask again without min_winning_days", inputs)
+        return no(what + "; your winning-days rule compares each trip with selling at home, so it cannot be "
+                  "tested; ask again without min_winning_days")
     cands = []
     for m in reach[1:]:
         e = est.get((m, t_plan))
@@ -572,10 +663,10 @@ def _plan_without_home(s, x, inputs, origin, as_of, reach, excluded, n_far, km, 
         seen = sorted(((est[(m, t_plan)]["reporting_days"], m) for m in reach[1:]
                        if est.get((m, t_plan)) and est[(m, t_plan)]["reporting_days"] > 0), key=lambda r: (-r[0], km[r[1]]))
         most = ", ".join(f"{m} {n} of {days} days" for n, m in seen[:5])
-        return null(what + f", and no other mandi within {num(max_km)} km reported on at least {min_days} of the "
-                    f"{days} days, so there is no price to plan with"
-                    + (f" (the most reports: {most}; set min_reporting_days to {seen[0][0]} to plan from those)"
-                       if seen else ""), inputs)
+        return no(what + f", and no other mandi within {num(max_km)} km reported on at least {min_days} of the "
+                  f"{days} days, so there is no price to plan with"
+                  + (f" (the most reports: {most}; set min_reporting_days to {seen[0][0]} to plan from those)"
+                     if seen else ""), [m for _, m in seen[:5]])
     exp = {m: pick_price(m, t_plan) for m in cands}
     p = {m: x.net(exp[m]) for m in cands}
     loads = solver.split_loads(q_total, cap_q)
@@ -585,9 +676,9 @@ def _plan_without_home(s, x, inputs, origin, as_of, reach, excluded, n_far, km, 
 
     sol = solver.solve_all(loads, value, cands, origin, cap, km)
     if sol is None:
-        return null(what + f", so selling at home is not an option, and the {len(cands)} other "
-                    f"mandi{'s' if len(cands) != 1 else ''} in reach with a price cannot take {len(loads)} loads at "
-                    f"most {cap} per mandi; raise max_trucks_per_mandi or max_km", inputs)
+        return no(what + f", so selling at home is not an option, and the {len(cands)} other "
+                  f"mandi{'s' if len(cands) != 1 else ''} in reach with a price cannot take {len(loads)} loads at "
+                  f"most {cap} per mandi; raise max_trucks_per_mandi or max_km", cands)
     best = sol.best
     free = solver.solve_all(loads, value, cands, origin, None, km).best
     cap_cost = free.total - best.total
@@ -911,16 +1002,22 @@ def check_trip_quote(s: Store, a: dict) -> dict:
     if n == 0:
         seen = {m: s.q("SELECT variety, count(DISTINCT d) FROM rows WHERE mandi = ? AND commodity = ? AND d BETWEEN ? AND ? "
                        "GROUP BY 1 ORDER BY 2 DESC, 1", [m, x.c, d_from, d_to]) for m in (x.origin, x.destination)}
-        parts = []
+        parts, checks, ev = [], [], []
         for m, got in seen.items():
-            if got:
+            if got:      # every row it did publish in the window, so the dates can be read off
                 parts.append(f"{m} reported " + ", ".join(f"{v} on {k} day{'s' if k != 1 else ''}" for v, k in got))
+                ev += [r[0] for r in s.q("SELECT line FROM rows WHERE mandi = ? AND commodity = ? AND d BETWEEN ? AND ? "
+                                         "ORDER BY line", [m, x.c, d_from, d_to])]
             else:                                  # say when the silent yard last and next reported
                 h = around(s, m, x.c, d_from, d_to)
                 parts.append(f"{m} reported no {x.c}" + (f" ({h})" if h else ""))
+                checks.append(count_check(s, m, x.c, None, d_from, d_to,
+                                          f"{m}'s {x.c} rows from {dfmt(d_from)} to {dfmt(d_to)}"))
+                ev += lines_on(s, m, x.c, around_dates(s, m, x.c, d_from, d_to))
         said = "; ".join(parts)
         return null(f"there is no day between {dfmt(d_from)} and {dfmt(d_to)} on which both {x.origin} and "
-                    f"{x.destination} reported {x.v} {x.c}, so the quote cannot be tested ({said})", inputs)
+                    f"{x.destination} reported {x.v} {x.c}, so the quote cannot be tested ({said})", inputs,
+                    checks=checks, lines_used=ev)
     rooms = [r["room_rs"] for r in rows]
     fid = {}
     ans["fact_ids"] = fid
