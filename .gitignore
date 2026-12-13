@@ -8,9 +8,8 @@ __pycache__/
 traces/
 eval/results/traces-*/
 
-# transcripts: the private lists stay local; session files are committed only after his read
+# transcripts: the private lists that drive the scrub stay local
 transcripts/.private/
-transcripts/sessions/
 
 # leftovers of build lanes that must never be committed (ui-proposal holds a browser profile)
 ui-proposal/
