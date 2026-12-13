@@ -9,7 +9,7 @@
 | compare_prices | 36 | 36 | 33 | 3 | 0 | 72 |
 | get_prices | 18 | 13 | 18 | 0 | 0 | 18 |
 
-Run time 224 s.
+Run time 244 s.
 
 ## What the comparison found (13 Dec 2026, first run: 549 of 684 agreed)
 
