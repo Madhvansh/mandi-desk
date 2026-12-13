@@ -354,4 +354,5 @@ class Desk:
                 "model_ms": {"p50": pct(s["model_ms"], .5), "p95": pct(s["model_ms"], .95)},
                 "tools": {k: {"calls": v, "p50_ms": pct(s["tool_ms"][k], .5), "p95_ms": pct(s["tool_ms"][k], .95)}
                           for k, v in s["tool_calls"].items()},
-                "checks": s["checks"], "model": getattr(self.model, "model", MODEL)}
+                "checks": s["checks"], "model": getattr(self.model, "model", MODEL),
+                "speech_cost_rs": round(s.get("speech_cost_rs", 0), 4)}

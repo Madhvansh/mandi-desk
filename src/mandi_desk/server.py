@@ -235,6 +235,12 @@ def mandi_names() -> str:
     return json.dumps(tools.name_map(store()), ensure_ascii=False)
 
 
+@srv.resource("mandi://dataset/keyterms", name="speech_keyterms", mime_type="application/json",
+              description="Up to 50 words a speech recogniser should expect: spoken yard names and produce words")
+def speech_keyterms() -> str:
+    return json.dumps(tools.keyterms(store()), ensure_ascii=False)
+
+
 @srv.resource("mandi://dataset/readme", name="dataset_readme", mime_type="text/markdown",
               description="How the data was fetched and every quirk measured in it")
 def dataset_readme() -> str:

@@ -1,6 +1,8 @@
 """dataset_info, get_prices and compare_prices: lookups and comparisons, every value with its lines."""
 from __future__ import annotations
 
+import difflib
+
 import datetime as dt
 import statistics as st
 
@@ -254,3 +256,29 @@ def name_map(s: Store) -> dict:
     for a, c in s.aliases.get("market", {}).items():
         names.setdefault(a, c if c in s.mandis else s.markets.get(c, c))
     return names
+
+
+def keyterms(s: Store, limit: int = 50) -> list[str]:
+    """Words a speech recogniser should expect from this manager: the spoken names of the busiest yards around
+    Nashik (aliases first, as people say them: Sinnar, Vinchur, Niphad), then local words for the produce."""
+    busy = [m for (m,) in s.q("SELECT mandi FROM rows GROUP BY mandi ORDER BY count(*) DESC")]
+    near = [m for m in busy if s.mandis.get(m, {}).get("lat") is not None and "private" not in m]
+    near.sort(key=lambda m: s.mandis[m]["district"] != "Nashik")   # stable: Nashik district first, busiest first
+    spoken = {}
+    for a, c in s.aliases.get("market", {}).items():
+        target = c if c in s.mandis else s.markets.get(c, c)
+        if a.isascii():
+            spoken.setdefault(target, []).append(a.title() if a.islower() else a)
+    out = ["quintal", "kanda", "pyaz", "tamatar", "batata", "Pole", "Unhali"]
+    for m in near:
+        base = m.split("(")[0].split(" (")[0].strip()
+        inner = m[m.find("(") + 1:m.find(")")].strip() if "(" in m else ""
+        out += [base] + ([inner] if inner and "," not in inner else []) + spoken.get(m, [])
+    seen, terms = set(), []
+    for t in out:
+        k = t.casefold()
+        if not t or len(t) > 64 or k in seen or any(difflib.SequenceMatcher(None, k, x).ratio() > 0.85 for x in seen):
+            continue                              # a spelling variant adds nothing for the recogniser
+        seen.add(k)
+        terms.append(t)
+    return terms[:limit]

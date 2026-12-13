@@ -1,5 +1,6 @@
 "use strict";
 let cid = null;
+let voice = false;
 const thread = document.getElementById("thread");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const rupee = (v) => {
@@ -61,7 +62,7 @@ async function ask(q) {
   holder.innerHTML = `<div class="reply"><div class="status">Reading the data…</div></div>`;
   thread.appendChild(holder);
   holder.scrollIntoView({ behavior: "smooth" });
-  const btn = document.querySelector("button"); btn.disabled = true;
+  const btn = document.getElementById("send"); btn.disabled = true;
   try {
     const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: q, conversation_id: cid }) });
     const d = await r.json();
@@ -73,8 +74,11 @@ async function ask(q) {
       <div>${renderReply(d.reply, d.checks || [], d.facts || {})}</div>
       ${(d.checks || []).filter((c) => c.kind === "entity").map((c) => `<div class="checks n-bad">${esc(c.message)} (${c.fact})</div>`).join("")}
       <div class="checks">${counts.ok || 0} numbers checked against the data${counts.bare ? `, ${counts.bare} filled in` : ""}${bad ? ` · <b class="n-bad">${bad} flagged</b>` : ""}${counts.uncited ? ` · ${counts.uncited} not cited` : ""} · ${d.latency_ms} ms · ₹${(d.cost_rs || 0).toFixed(3)}</div>
+      ${voice && d.reply ? `<button type="button" class="listen">▶ Listen</button>` : ""}
       ${(d.calls || []).map(receipt).join("")}
     </div>`;
+    const lb = holder.querySelector(".listen");
+    if (lb) listen(lb, d.reply);
     holder.querySelectorAll(".n-ok").forEach((el) => el.addEventListener("click", () => {
       const row = document.getElementById("f-" + el.dataset.fact);
       if (row) { row.closest("details").open = true; row.classList.add("hl"); row.scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => row.classList.remove("hl"), 1800); }
@@ -90,4 +94,58 @@ document.getElementById("ask").addEventListener("submit", (ev) => {
   if (q) { document.getElementById("q").value = ""; ask(q); }
 });
 document.getElementById("q").addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); document.getElementById("ask").requestSubmit(); } });
-fetch("/api/health").then((r) => r.json()).then((h) => { document.getElementById("model").textContent = h.model; });
+fetch("/api/health").then((r) => r.json()).then((h) => {
+  document.getElementById("model").textContent = h.model;
+  voice = !!h.voice;
+  if (voice && navigator.mediaDevices) mic.hidden = false;
+});
+
+// Voice. Listening costs Rs 2 per 1,000 characters, so the button shows the price first and plays only on a click.
+async function listen(btn, reply) {
+  const est = await (await fetch("/api/tts/estimate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: reply }) })).json();
+  btn.textContent = `▶ Listen (₹${est.cost_rs.toFixed(2)})`;
+  let url = null;
+  btn.addEventListener("click", async () => {
+    if (!url) {
+      btn.disabled = true; btn.textContent = "Preparing audio…";
+      const r = await fetch("/api/tts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: reply }) });
+      btn.disabled = false;
+      if (!r.ok) { btn.textContent = "Audio failed"; return; }
+      url = URL.createObjectURL(await r.blob());
+      btn.textContent = "▶ Play again";
+    }
+    new Audio(url).play();
+  });
+}
+
+// Speaking the question: the transcript goes into the box for the manager to check before asking, because a
+// misheard quantity ("160" heard as "116") would change the answer.
+const mic = document.getElementById("mic");
+let rec = null, chunks = [], started = 0, timer = null;
+mic.addEventListener("click", async () => {
+  if (rec) { rec.stop(); return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch (e) { document.getElementById("heard").textContent = "microphone not allowed"; return; }
+  const type = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || "";
+  rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+  chunks = []; started = Date.now();
+  rec.ondataavailable = (ev) => chunks.push(ev.data);
+  rec.onstop = async () => {
+    clearTimeout(timer); stream.getTracks().forEach((tr) => tr.stop());
+    const secs = (Date.now() - started) / 1000, blob = new Blob(chunks, { type: rec.mimeType });
+    rec = null; mic.textContent = "🎤"; mic.classList.remove("on");
+    document.getElementById("heard").textContent = "transcribing…";
+    const fd = new FormData();
+    fd.append("file", blob, blob.type.includes("mp4") ? "question.m4a" : "question.webm");
+    fd.append("seconds", String(secs));
+    const r = await fetch("/api/stt", { method: "POST", body: fd });
+    const d = await r.json();
+    if (!r.ok) { document.getElementById("heard").textContent = d.detail || "could not transcribe"; return; }
+    const q = document.getElementById("q");
+    q.value = d.transcript; q.focus();
+    document.getElementById("heard").textContent = `heard (${d.language_code || "?"}${d.cost_rs ? `, ₹${d.cost_rs.toFixed(3)}` : ""}): check it, then Ask`;
+  };
+  rec.start(); mic.textContent = "■"; mic.classList.add("on");
+  timer = setTimeout(() => rec && rec.stop(), 29000);    // Saaras REST takes up to 30 s
+});

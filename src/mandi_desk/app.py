@@ -11,7 +11,7 @@ import os
 import sys
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from mcp import Client, StdioServerParameters
@@ -19,10 +19,13 @@ from pydantic import BaseModel, Field
 
 from .chat import ROOT, TRACE_DIR, Desk, TokenFactory
 from .export import lines_needed, render
+from .speech import Speech, speakable, tts_cost_rs
 
 STATIC = Path(os.environ.get("MANDI_STATIC", ROOT / "static"))
 MCP_FACTORY = None     # tests may set a callable returning an MCP client
 MODEL_FACTORY = None   # tests may set a callable returning a model
+SPEECH_FACTORY = None  # tests may set a callable returning a Speech-like object
+MAX_AUDIO_BYTES = 3_000_000
 
 
 def load_key() -> str | None:
@@ -65,6 +68,14 @@ async def lifespan(app: FastAPI):
             model = TokenFactory(key) if key else NoKey()
         app.state.desk = Desk(client, model)
         await app.state.desk.discover()
+        key = load_key()
+        app.state.speech = SPEECH_FACTORY() if SPEECH_FACTORY else (Speech(key) if key and MODEL_FACTORY is None else None)
+        try:                                       # spoken yard names come from the data server, like everything else
+            res = await client.read_resource("mandi://dataset/keyterms")
+            import json as _json
+            app.state.keyterms = _json.loads(res.contents[0].text)
+        except Exception:
+            app.state.keyterms = []
         yield
 
 
@@ -79,12 +90,55 @@ class ChatIn(BaseModel):
 @app.get("/api/health")
 async def health():
     d = app.state.desk
-    return {"ok": True, "tools": sorted(d.tool_names), "model": getattr(d.model, "model", "?")}
+    return {"ok": True, "tools": sorted(d.tool_names), "model": getattr(d.model, "model", "?"),
+            "voice": app.state.speech is not None}
 
 
 @app.post("/api/chat")
 async def chat(body: ChatIn):
     return JSONResponse(await app.state.desk.turn(body.conversation_id, body.message))
+
+
+class SpeakIn(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
+    language_code: str | None = None
+
+
+@app.post("/api/stt")
+async def stt(file: UploadFile = File(...), seconds: float | None = Form(None)):
+    sp = app.state.speech
+    if sp is None:
+        raise HTTPException(503, "voice needs SARVAM_API_KEY")
+    audio = await file.read()
+    if len(audio) > MAX_AUDIO_BYTES:
+        raise HTTPException(413, "recording too long: keep it under 30 seconds")
+    try:
+        out = await sp.transcribe(audio, file.filename or "question.webm", file.content_type, app.state.keyterms, seconds)
+    except RuntimeError as e:
+        raise HTTPException(502, str(e))
+    app.state.desk.stats["speech_cost_rs"] = app.state.desk.stats.get("speech_cost_rs", 0) + (out.get("cost_rs") or 0)
+    return out
+
+
+@app.post("/api/tts/estimate")
+async def tts_estimate(body: SpeakIn):
+    text = speakable(body.text)
+    return {"text": text, "chars": len(text), "cost_rs": tts_cost_rs(text)}
+
+
+@app.post("/api/tts")
+async def tts(body: SpeakIn):
+    sp = app.state.speech
+    if sp is None:
+        raise HTTPException(503, "voice needs SARVAM_API_KEY")
+    text = speakable(body.text)
+    try:
+        audio, meta = await sp.speak(text, body.language_code)
+    except RuntimeError as e:
+        raise HTTPException(502, str(e))
+    app.state.desk.stats["speech_cost_rs"] = app.state.desk.stats.get("speech_cost_rs", 0) + meta["cost_rs"]
+    return Response(audio, media_type="audio/mpeg", headers={"X-Cost-Rs": str(meta["cost_rs"]),
+                                                             "X-Language": meta["language_code"]})
 
 
 @app.get("/api/stats")

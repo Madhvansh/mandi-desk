@@ -14,9 +14,10 @@
 <main id="thread" aria-live="polite"></main>
 <form id="ask">
   <textarea id="q" rows="2" placeholder="160 qtl red onion at Lasalgaon, 70 qtl trucks, at most one per mandi: where should they go?" aria-label="Your question"></textarea>
-  <button type="submit">Ask</button>
+  <button type="button" id="mic" hidden title="Speak the question (Sarvam Saaras v4). You can correct it before asking.">🎤</button>
+  <button type="submit" id="send">Ask</button>
 </form>
-<footer><a href="/api/stats" target="_blank">stats</a> · <span id="model"></span></footer>
+<footer><a href="/api/stats" target="_blank">stats</a> · <span id="model"></span> <span id="heard" class="lines"></span></footer>
 <script src="/static/app.js"></script>
 </body>
 </html>
