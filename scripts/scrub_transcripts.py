@@ -82,6 +82,10 @@ class Scrubber:
     def text(self, s: str) -> str:
         if not s:
             return s
+        # local folders: the reader needs the project-relative part only ("~/Sarvam/sde/mandi-desk/...")
+        for rx, rep in LOCAL_PATHS:
+            s, k = rx.subn(rep, s)
+            self._n("local path", k)
         for v, label in self.exact:
             if v in s:
                 self._n("credential", s.count(v))
@@ -133,6 +137,13 @@ def outside_project(path: str) -> bool:
     if not re.match(r"^([a-z]:[\\/]|/c/|/|~)", p):                  # relative paths are inside the project
         return False
     return not any(h in p for h in PROJECT_HINTS)
+
+
+LOCAL_PATHS = [
+    (re.compile(r"(?:/c|c:)[\\/]{1,2}users[\\/]{1,2}[^\\/\s\"'`]+[\\/]{1,2}downloads[\\/]{1,2}dsa tracker(?=[\\/\"'`\s]|$)", re.I), "~"),
+    (re.compile(r"(?:/c|c:)[\\/]{1,2}users[\\/]{1,2}[^\\/\s\"'`]+(?=[\\/])", re.I), "~"),
+    (re.compile(r"\bDSA TRACKER\b", re.I), "~"),
+]
 
 
 def short_path(path: str) -> str:

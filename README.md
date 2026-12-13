@@ -25,7 +25,7 @@ Without Docker (Python 3.11+): `pip install -e ".[test]"`, then `python -m mandi
 python -m pytest                                     # or: docker compose run --rm chat python -m pytest
 ```
 
-The 455 tests need no key and no network. `tests/test_rule.py` checks the truck rule on a small input you can check by hand. `tests/test_tools.py` checks each tool's answer against known rows of the CSV. `tests/test_readme_examples.py` recomputes every figure in the examples below from the tools. `tests/test_brief_law.py` checks brief sentences mechanically: the chat service names no tool, never touches the data, and sends every tool result back to the model.
+The 456 tests need no key and no network. `tests/test_rule.py` checks the truck rule on a small input you can check by hand. `tests/test_tools.py` checks each tool's answer against known rows of the CSV. `tests/test_readme_examples.py` recomputes every figure in the examples below from the tools. `tests/test_brief_law.py` checks brief sentences mechanically: the chat service names no tool, never touches the data, and sends every tool result back to the model.
 
 ## Three questions to try
 

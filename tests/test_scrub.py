@@ -50,3 +50,9 @@ def test_paste_is_marked_and_paths_outside_are_hidden():
     assert scrub.short_path("C:/Users/x/Downloads/Other/notes.txt") == "[a file outside this project]"
     assert scrub.short_path("C:/Users/x/work/Sarvam/sde/mandi-desk/src/x.py") == "mandi-desk/src/x.py"
     assert scrub.one_line("Bash", {"command": "cat ~/.claude/history.jsonl"}).startswith("ran a command on local agent")
+
+
+def test_local_folders_become_home_relative(tmp_path):
+    sc = make(tmp_path)
+    out = sc.text('cd "/c/Users/someone/Downloads/DSA TRACKER/Sarvam/sde/mandi-desk" && type C:\\Users\\someone\\x.txt')
+    assert out == 'cd "~/Sarvam/sde/mandi-desk" && type ~\\x.txt' and sc.counts["local path"] == 2
