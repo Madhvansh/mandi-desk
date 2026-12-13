@@ -294,7 +294,7 @@ class Ctx:
                 self.assumptions.append({"about": "variety", "chose": f"{self.v} (the most reported {self.c} variety "
                                          f"in reach in the window)", "other": "name a variety to change it"})
         if self.mode == "grp" and self.v == "Red":
-            self.assumptions.append({"about": "Pole", "chose": "rows labelled Pole count as Red (decision D1: "
+            self.assumptions.append({"about": "Pole", "chose": "rows labelled Pole count as Red ("
                                      "the same committee labels the same crop Pole at one yard and Red at another)",
                                      "other": "set strict_variety to use only rows labelled Red"})
         return self
@@ -407,6 +407,11 @@ def _plan_trucks(s: Store, a: dict, box: dict) -> dict:
         return _plan_without_home(s, x, inputs, origin, as_of, reach, excluded, n_far, km, est, ser, sql, params,
                                   t_plan, pick_price, days, min_days, cap_q, q_total, per_km, max_km, cap, estimator,
                                   close_call, k_rule, w_from, w_to)
+    if home_e["reporting_days"] < min_days:      # home needs one report, the others min_days: say so when it matters
+        n_home = home_e["reporting_days"]
+        x.assumptions.append({"about": "home price", "chose": f"{origin} reported on {n_home} of the {days} days; its "
+                              f"latest price is used (the {min_days}-day minimum applies to the other mandis only)",
+                              "other": "set days to widen the window"})
     cands = [origin]
     for m in reach[1:]:
         e = est.get((m, t_plan))
@@ -630,7 +635,7 @@ def _plan_trucks(s: Store, a: dict, box: dict) -> dict:
          "other": "set as_of to plan from another day"},
         {"about": "estimate", "chose": ("the latest report in the window" if estimator == "latest" else
                                         f"the median of the {days}-day window"),
-         "other": "estimator=median (latest won the replay on this data: SPEC §6)"},
+         "other": "estimator=median (the latest price is used because no other estimate beat it on held-out months: eval/estimators/)"},
         {"about": "prices", "chose": "modal prices are history, not offers; confirm a rate before sending a truck",
          "other": ""},
         {"about": "track record", "chose": "the first track record replays one full truck; the second replays this "
@@ -822,7 +827,7 @@ def _plan_without_home(s, x, inputs, origin, as_of, reach, excluded, n_far, km, 
          "other": "set as_of to plan from another day"},
         {"about": "estimate", "chose": ("the latest report in the window" if estimator == "latest" else
                                         f"the median of the {days}-day window"),
-         "other": "estimator=median (latest won the replay on this data: SPEC §6)"},
+         "other": "estimator=median (the latest price is used because no other estimate beat it on held-out months: eval/estimators/)"},
         {"about": "prices", "chose": "modal prices are history, not offers; confirm a rate before sending a truck",
          "other": ""},
     ]
