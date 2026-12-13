@@ -11,3 +11,7 @@ eval/results/traces-*/
 # transcripts: the private lists stay local; session files are committed only after his read
 transcripts/.private/
 transcripts/sessions/
+
+# leftovers in the working folder that must never be committed
+ui-proposal/
+checker/STATE.md

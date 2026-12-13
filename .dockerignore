@@ -8,3 +8,6 @@ checker
 ui-proposal
 eval
 data/raw
+transcripts
+.github
+docs

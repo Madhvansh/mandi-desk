@@ -24,6 +24,11 @@ services:
       - path: .env
         required: false
     ports: ["127.0.0.1:${MANDI_PORT:-8080}:8080"]
+    healthcheck:            # healthy = the page answers and the MCP tools were discovered; needs no key
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
     depends_on:
       mcp:
         condition: service_healthy
