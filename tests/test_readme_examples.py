@@ -7,7 +7,7 @@ import pytest
 
 from mandi_desk.fmt import rs
 from mandi_desk.rule import check_trip_quote, plan_trucks
-from mandi_desk.tools import dataset_info, get_prices
+from mandi_desk.tools import compare_prices, dataset_info, get_prices
 
 README = (pathlib.Path(__file__).resolve().parents[1] / "README.md").read_text(encoding="utf-8")
 
@@ -93,3 +93,26 @@ def test_q1_with_the_date_changed_is_a_no_with_its_last_and_next_report(real):
     text = (pathlib.Path(__file__).resolve().parents[1] / "data" / "prices.csv").read_text(encoding="utf-8")
     first = [ln for ln in text.splitlines() if ",APMC Lasalgaon,Onion," in ln or ",Lasalgaon APMC,Onion," in ln]
     assert sum(",2026-11-10," in ln for ln in first) == 0 and sum(",2026-11-04," in ln for ln in first) == 2
+
+
+def test_q2_with_the_origin_changed_the_same_rule_has_paid(real):
+    """README: the same question from Yeola, where the rule's own 60-day record is a gain, not a loss."""
+    e = plan_trucks(real, {"commodity": "Onion", "origin": "Yeola", "quantity_qtl": 160, "truck_capacity_qtl": 70,
+                           "max_trucks_per_mandi": 1, "max_km": 150, "variety": "Red"})
+    a = e["answer"]
+    names = [t["mandi"] for t in a["trucks"]]
+    fp_days = fact(e, "Track record (this full plan")
+    fp_total = fact(e, "Track record (full plan): total gain")
+    assert fp_total > 0                                    # the README words it as a gain ("more")
+    has(f"The trucks go to {names[0]}, {names[1]} and {names[2]} ({rs(a['gain_rs'])} more than selling at Yeola)",
+        f"replayed over {fp_days} days, the plan would have made {rs(fp_total)} more")
+
+
+def test_group_comparison(real):
+    """Brief: 'At least one example question should compare groups or summarize multiple records.'"""
+    e = compare_prices(real, {"commodity": "Onion", "variety": "Red", "date_from": "2026-11-01", "date_to": "2026-11-30"})
+    first, second, third, fourth = e["answer"]["items"][:4]
+    assert third["value"] == fourth["value"] and {third["group"], fourth["group"]} == {"Nagpur", "Pimpalgaon Baswant"}
+    has(f"{first['group']} {rs(first['value'])} ({first['reporting_days']} days reported)",
+        f"{second['group']} {rs(second['value'])} ({second['reporting_days']} days)",
+        f"then Nagpur and Pimpalgaon Baswant at {rs(third['value'])}")

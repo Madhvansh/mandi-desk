@@ -53,12 +53,15 @@ The plan:
 - **Defaults** (each one shown in the reply): truck ₹80 per km; handling ₹7 a quintal; commission paid by the buyer; the latest price in the 7 days to 11 Dec; "Pole" onion counted as Red.
 - **Scope:** the tool compares every mandi within 150 km that reported on at least 4 of those 7 days (21 here, each summarized from its own reports), and explains each one it left out.
 - **Is the rule any good?** Beside the plan, the tool replays the same rule on the last 60 days, using only prices known the day before. For one full truck from Lasalgaon, it went out on 13 of 34 decision days and beat home by more than ₹10 a quintal on 6; averaged over the 31 days with a result (a day at home counts as zero), it made ₹3.39 a quintal less than selling at home. The whole plan, replayed over 32 days, would have made ₹2,16,918 less. The page draws each replayed day as a coloured cell.
-- **Change one detail:** ask the same for tomato. Lasalgaon trades no tomato, so selling there is not an option: every truck goes out (Shrirampur, Rahata, Sangamner, ₹1,27,218 in all), and the reply says there is no gain over home to report.
+- **Change the origin:** ask the same from Yeola. The trucks go to Nashik, Sinner and Kopargaon (₹36,484 more than selling at Yeola), and there the rule has paid: replayed over 13 days, the plan would have made ₹3,16,712 more.
+- **Change the produce:** ask the same for tomato. Lasalgaon trades no tomato, so selling there is not an option: every truck goes out (Shrirampur, Rahata, Sangamner, ₹1,27,218 in all), and the reply says there is no gain over home to report.
 
 **3. A question the data can't answer.** *How many quintals of onion arrived at Lasalgaon yesterday?*
 The data holds prices, not arrival quantities. The app checks what the data covers, says so, and offers that day's prices instead.
 
-**Also try a transporter's quote.** *A transporter quotes ₹1,400 for the whole trip to take 20 quintals of red onion from Vinchur to Lasalgaon. Over 5 to 11 Dec 2026, on how many days would that trip have beaten selling at Vinchur?* On 2 of the 6 days both yards reported. The break-even quote over those days is ₹666.
+**Also try a comparison across mandis.** *Which mandis paid the most for red onion in November 2026?* By the median of each mandi's daily prices: Hingna ₹4,500 (20 days reported), Lasalgaon ₹4,400 (18 days), then Nagpur and Pimpalgaon Baswant at ₹4,250.
+
+**And a transporter's quote.** *A transporter quotes ₹1,400 for the whole trip to take 20 quintals of red onion from Vinchur to Lasalgaon. Over 5 to 11 Dec 2026, on how many days would that trip have beaten selling at Vinchur?* On 2 of the 6 days both yards reported. The break-even quote over those days is ₹666.
 
 ## How to check an answer
 
