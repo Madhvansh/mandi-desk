@@ -9,7 +9,9 @@ const rupee = (v) => {
   const t = w.length > 3 ? w.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ",") + "," + w.slice(-3) : w;
   return (neg ? "−" : "") + "₹" + t + (f ? "." + f : "");
 };
-const fmt = (f) => (f.unit === "rs" ? rupee(f.value) : f.unit === "rs_per_qtl" ? rupee(f.value) + "/qtl" : `${f.value}${f.unit && !["count", "date", "text"].includes(f.unit) ? " " + f.unit : ""}`);
+const fmt = (f) => (f.unit === "rs" ? rupee(f.value) : f.unit === "rs_per_qtl" ? rupee(f.value) + "/qtl"
+  : f.unit === "days" ? `${f.value} ${f.value === 1 ? "day" : "days"}`
+  : `${f.value}${f.unit && !["count", "date", "text"].includes(f.unit) ? " " + f.unit : ""}`);
 
 function renderReply(text, checks, facts) {
   let out = "", pos = 0;
@@ -55,7 +57,33 @@ function receipt(call) {
   </details>`;
 }
 
+// Cards: the server describes them (numbers are fact ids); the page only draws. It names no tool.
+function factOf(call, id) { return (call.envelope?.facts || []).find((f) => f.id === id); }
+function part(call, p) {
+  if (p.fact) {
+    const f = factOf(call, p.fact);
+    if (!f) return "";
+    return `<a class="fv" data-fact="${call.letter}${p.fact}" title="${esc(f.label)} (${call.letter}${p.fact})">${esc(p.bare ? String(f.value) : fmt(f))}</a>${p.sub ? ` <small class="mut">${esc(p.sub)}</small>` : ""}`;
+  }
+  return `<span class="${p.muted ? "mut" : ""}"${p.lines ? ` title="CSV line ${p.lines.join(", ")}"` : ""}>${esc(p.text)}</span>`;
+}
+function cardHtml(call) {
+  const c = call.envelope?.card;
+  if (!c) return "";
+  const rows = (c.rows || []).map((r) => `<tr>${r.map((cell, i) => `<td data-h="${esc((c.head || [])[i] || "")}">${cell.map((p) => part(call, p)).join("")}</td>`).join("")}</tr>`).join("");
+  const table = rows ? `<div class="scroll"><table class="card-t"><tr>${(c.head || []).map((h) => `<th>${esc(h)}</th>`).join("")}</tr>${rows}</table></div>` : "";
+  const totals = (c.totals || []).filter((x) => x.fact && factOf(call, x.fact)).map((x) => `<div class="tot ${x.tone || ""}"><span>${esc(x.label)}</span>${part(call, { fact: x.fact })}</div>`).join("");
+  const strips = (c.strips || []).map((s) => `<div class="strip"><div class="slabel">${esc(s.label)}</div>
+    <div class="cells">${s.days.map((d) => `<i class="k-${d.kind}" title="${esc(d.note)}"></i>`).join("")}</div>
+    <div class="legend">${(s.legend || []).filter((l) => l.fact).map((l) => `<span><i class="k-${l.kind}"></i>${esc(l.label)} ${part(call, { fact: l.fact })}</span>`).join("")}
+    ${(s.foot || []).filter((l) => l.fact).map((l) => `<span class="foot ${l.tone || ""}">${esc(l.label)} ${part(call, { fact: l.fact })}</span>`).join("")}</div></div>`).join("");
+  const share = c.share ? `<details class="share"><summary>${esc(c.share.label)}</summary><pre>${esc(c.share.text)}</pre>
+    <button type="button" class="copy">Copy</button> <a target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(c.share.text)}">Open in WhatsApp</a></details>` : "";
+  return `<section class="card"><h3>${esc(c.title)}</h3>${table}${totals ? `<div class="tots">${totals}</div>` : ""}${strips}${share}</section>`;
+}
+
 async function ask(q) {
+  document.getElementById("examples")?.remove();
   thread.insertAdjacentHTML("beforeend", `<div class="msg user"><span class="bubble">${esc(q)}</span></div>`);
   const holder = document.createElement("div");
   holder.className = "msg";
@@ -75,11 +103,15 @@ async function ask(q) {
       ${(d.checks || []).filter((c) => c.kind === "entity").map((c) => `<div class="checks n-bad">${esc(c.message)} (${c.fact})</div>`).join("")}
       <div class="checks">${counts.ok || 0} numbers checked against the data${counts.bare ? `, ${counts.bare} filled in` : ""}${bad ? ` · <b class="n-bad">${bad} flagged</b>` : ""}${counts.uncited ? ` · ${counts.uncited} not cited` : ""} · ${d.latency_ms} ms · ₹${(d.cost_rs || 0).toFixed(3)}</div>
       ${voice && d.reply ? `<button type="button" class="listen">▶ Listen</button>` : ""}
+      ${(d.calls || []).map(cardHtml).join("")}
       ${(d.calls || []).map(receipt).join("")}
     </div>`;
     const lb = holder.querySelector(".listen");
     if (lb) listen(lb, d.reply);
-    holder.querySelectorAll(".n-ok").forEach((el) => el.addEventListener("click", () => {
+    holder.querySelectorAll(".copy").forEach((b) => b.addEventListener("click", () => {
+      navigator.clipboard.writeText(b.parentElement.querySelector("pre").textContent).then(() => { b.textContent = "Copied"; });
+    }));
+    holder.querySelectorAll(".n-ok, .fv").forEach((el) => el.addEventListener("click", () => {
       const row = document.getElementById("f-" + el.dataset.fact);
       if (row) { row.closest("details").open = true; row.classList.add("hl"); row.scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => row.classList.remove("hl"), 1800); }
     }));
@@ -149,3 +181,5 @@ mic.addEventListener("click", async () => {
   rec.start(); mic.textContent = "■"; mic.classList.add("on");
   timer = setTimeout(() => rec && rec.stop(), 29000);    // Saaras REST takes up to 30 s
 });
+
+document.querySelectorAll(".ex").forEach((b) => b.addEventListener("click", () => ask(b.dataset.q)));

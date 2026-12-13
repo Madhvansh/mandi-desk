@@ -16,6 +16,7 @@ from mcp.types import CallToolResult, TextContent, ToolAnnotations
 from pydantic import Field
 
 from . import rule, sheets, tools
+from . import cards
 from .db import store
 
 RO = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
@@ -89,6 +90,7 @@ def result(tool: str, env: dict, args: dict | None = None) -> CallToolResult:
     if env.get("answer") is not None:
         env["headline"] = HEADLINE.get(tool, [])
         env["workbook"] = sheets.spec(tool, env)
+        env["card"] = cards.card(tool, env)
         env["agreement"] = agreement(tool, args or {}, env)
     return CallToolResult(content=[TextContent(type="text", text=json.dumps(model_view(tool, env), ensure_ascii=False))],
                           structured_content=json.loads(json.dumps(env, default=str)))

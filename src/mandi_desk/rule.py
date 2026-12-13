@@ -375,8 +375,8 @@ def plan_trucks(s: Store, a: dict) -> dict:
                         formula=f"{q_total} × {num(p[origin])}")
     ids["gain"] = f.add("Gain over selling everything at home", best.total - home_total, "rs", entity="plan")
     if cap is not None:
-        f.add("What the per-mandi limit costs (best plan without the limit minus this plan)", cap_cost, "rs",
-              entity="plan")
+        ids["cap_cost"] = f.add("What the per-mandi limit costs (best plan without the limit minus this plan)",
+                                cap_cost, "rs", entity="plan")
     if k_rule:
         f.add("What your winning-days rule costs (best plan without it minus this plan)", rule_cost, "rs",
               entity="plan")
@@ -430,23 +430,26 @@ def plan_trucks(s: Store, a: dict) -> dict:
                      ("not_ahead", f"went, not ahead by ₹{num(close_call)}/qtl"),
                      ("no_report", "went to a mandi that did not report that day")):
         tr_ids[key] = f.add(f"Track record (one full truck): {lab}", tr[key], "days")
-    f.add("Track record (one full truck): days it went to another mandi (beat home, not ahead, or no report)",
-          tr["won"] + tr["not_ahead"] + tr["no_report"], "days")
+    tr_ids["went"] = f.add("Track record (one full truck): days it went to another mandi (beat home, not ahead, "
+                           "or no report)", tr["won"] + tr["not_ahead"] + tr["no_report"], "days")
     if tr["mean_gain"] is not None:
-        f.add("Track record (one full truck): mean gain over selling at home", tr["mean_gain"], "rs_per_qtl")
+        tr_ids["mean"] = f.add("Track record (one full truck): mean gain over selling at home", tr["mean_gain"],
+                               "rs_per_qtl")
     fp = plan_replay(x, s, origin, cands_fn=None, reach=reach, km=km, est=est, ser=ser, as_of=as_of,
                      track_days=track_days, days=days, min_days=min_days, per_km=per_km, cap=cap, cap_q=cap_q,
                      home_km=home_km, q_total=q_total, estimator=estimator, close_call=close_call, k_rule=k_rule)
-    f.add(f"Track record (this full plan, all {len(loads)} loads): days replayed", fp["days"], "days")
-    f.add("Track record (full plan): days it beat selling everything at home by more than "
-          f"₹{num(close_call)}/qtl", fp["won"], "days")
-    f.add("Track record (full plan): days it went and was not ahead by more than "
-          f"₹{num(close_call)}/qtl", fp["not_ahead"], "days")
-    f.add("Track record (full plan): days it kept everything at home", fp["stayed_home"], "days")
-    f.add("Track record (full plan): days it sent at least one truck away", fp["days"] - fp["stayed_home"], "days")
-    f.add("Track record (full plan): days a destination did not report", fp["no_report"], "days")
-    f.add("Track record (full plan): total gain over selling everything at home, on days with reports",
-          fp["total_gain_rs"], "rs")
+    fp_ids = {}
+    fp_ids["days"] = f.add(f"Track record (this full plan, all {len(loads)} loads): days replayed", fp["days"], "days")
+    fp_ids["won"] = f.add("Track record (full plan): days it beat selling everything at home by more than "
+                          f"₹{num(close_call)}/qtl", fp["won"], "days")
+    fp_ids["not_ahead"] = f.add("Track record (full plan): days it went and was not ahead by more than "
+                                f"₹{num(close_call)}/qtl", fp["not_ahead"], "days")
+    fp_ids["stayed_home"] = f.add("Track record (full plan): days it kept everything at home", fp["stayed_home"], "days")
+    fp_ids["went"] = f.add("Track record (full plan): days it sent at least one truck away",
+                           fp["days"] - fp["stayed_home"], "days")
+    fp_ids["no_report"] = f.add("Track record (full plan): days a destination did not report", fp["no_report"], "days")
+    fp_ids["total"] = f.add("Track record (full plan): total gain over selling everything at home, on days with "
+                            "reports", fp["total_gain_rs"], "rs")
 
     excl_rows = s.excluded_rows(c, reach, w_from, w_to)
     excluded_out = excluded + [{"line": r["line"], "mandi": r["mandi"], "reason": r["reason"]} for r in excl_rows]
@@ -485,6 +488,8 @@ def plan_trucks(s: Store, a: dict) -> dict:
               "rule_cost_rs": num(rule_cost) if rule_cost is not None else None,
               "next_best": nb, "close_calls": close, "runner_up": runner,
               "track_record": tr, "plan_replay": fp,
+              "fact_ids": {**ids, **{f"tr_{k}": v for k, v in tr_ids.items()},
+                           **{f"fp_{k}": v for k, v in fp_ids.items()}},
               "candidates": [{"mandi": m, "road_km": num(km[m]), "expected_price": num(exp[m]),
                               "net_per_qtl": num(p[m]), "latest_date": latest_of(m)[0],
                               "latest_lines": latest_of(m)[1]} for m in cands]}
@@ -710,6 +715,8 @@ def check_trip_quote(s: Store, a: dict) -> dict:
         return null(f"there is no day between {dfmt(d_from)} and {dfmt(d_to)} on which both {x.origin} and "
                     f"{x.destination} reported {x.v} {x.c}, so the quote cannot be tested ({said})", inputs)
     rooms = [r["room_rs"] for r in rows]
+    fid = {}
+    ans["fact_ids"] = fid
     if quote is not None:
         adv = [r - quote for r in rooms]
         wins = sum(v > EPS for v in adv)
@@ -717,13 +724,14 @@ def check_trip_quote(s: Store, a: dict) -> dict:
         losses = n - wins - ties
         ans.update({"wins": wins, "ties": ties, "losses": losses, "sum_rs": num(sum(adv)),
                     "worst_rs": num(min(adv)), "best_rs": num(max(adv))})
-        f.add(f"Days the trip beat selling at {x.origin} (at this quote)", wins, "days", entity=[x.origin, x.destination])
-        f.add("Days it tied", ties, "days", entity=[x.origin, x.destination])
-        f.add("Days it lost", losses, "days", entity=[x.origin, x.destination])
-        f.add("If the trip had run on every matched day: total over selling at home", sum(adv), "rs",
-              entity=[x.origin, x.destination])
-        f.add("Worst day", min(adv), "rs", entity=[x.origin, x.destination])
-        f.add("Best day", max(adv), "rs", entity=[x.origin, x.destination])
+        pair = [x.origin, x.destination]
+        fid["wins"] = f.add(f"Days the trip beat selling at {x.origin} (at this quote)", wins, "days", entity=pair)
+        fid["ties"] = f.add("Days it tied", ties, "days", entity=pair)
+        fid["losses"] = f.add("Days it lost", losses, "days", entity=pair)
+        fid["sum"] = f.add("If the trip had run on every matched day: total over selling at home", sum(adv), "rs",
+                           entity=pair)
+        fid["worst"] = f.add("Worst day", min(adv), "rs", entity=pair)
+        fid["best"] = f.add("Best day", max(adv), "rs", entity=pair)
     limits = []
     if k is not None:
         if k > n:
@@ -738,17 +746,19 @@ def check_trip_quote(s: Store, a: dict) -> dict:
                 mq = math.ceil(boundary - 1e-9) - 1
                 ans["max_quote_for_k_rs"] = mq
                 limits.append(mq)
-                f.add(f"Highest whole-rupee quote that still beats home on at least {k} days", mq, "rs",
-                      entity=[x.origin, x.destination], formula=f"must be under the {k}th largest room, {rs(boundary)}")
+                fid["max_quote_for_k"] = f.add(f"Highest whole-rupee quote that still beats home on at least {k} days",
+                                               mq, "rs", entity=[x.origin, x.destination],
+                                               formula=f"must be under the {k}th largest room, {rs(boundary)}")
     be = math.floor(sum(rooms) / n + 1e-9)
     ans["break_even_quote_rs"] = be
-    f.add("Highest whole-rupee quote at which the trips together do not lose money", be, "rs",
-          entity=[x.origin, x.destination], formula=f"floor({rs(sum(rooms))} ÷ {n})")
+    fid["break_even"] = f.add("Highest whole-rupee quote at which the trips together do not lose money", be, "rs",
+                              entity=[x.origin, x.destination], formula=f"floor({rs(sum(rooms))} ÷ {n})")
     if need_total:
         limits.append(be)
     if limits:
         ans["highest_quote_rs"] = min(limits)
-        f.add("Highest quote that meets all your rules", min(limits), "rs", entity=[x.origin, x.destination])
+        fid["highest"] = f.add("Highest quote that meets all your rules", min(limits), "rs",
+                               entity=[x.origin, x.destination])
     prem = st.median([r / q for r in rooms])
     f.add(f"Median premium of {x.destination} over {x.origin} on matched days", prem, "rs_per_qtl",
           entity=[x.origin, x.destination])

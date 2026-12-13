@@ -5,7 +5,7 @@ import re
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 TOOLS = ["dataset_info", "get_prices", "compare_prices", "plan_trucks", "check_trip_quote"]
 CHAT_SIDE = ["src/mandi_desk/chat.py", "src/mandi_desk/app.py", "src/mandi_desk/export.py",
-             "src/mandi_desk/numbers.py", "static/app.js", "static/index.html"]
+             "src/mandi_desk/numbers.py", "src/mandi_desk/speech.py", "static/app.js", "static/index.html"]
 
 
 def test_B15_chat_service_names_no_tool():
