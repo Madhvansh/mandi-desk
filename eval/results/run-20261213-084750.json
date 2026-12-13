@@ -1,0 +1,538 @@
+{
+ "k": 4,
+ "stamp": "20261213-084750",
+ "commit": "0fccd9f",
+ "concurrency": 2,
+ "stats": {
+  "turns": 8,
+  "errors": 0,
+  "cost_rs": 0.1891,
+  "prompt_tokens": 58354,
+  "cached_tokens": 53632,
+  "cached_share": 0.919,
+  "completion_tokens": 1993,
+  "model_ms": {
+   "p50": 619,
+   "p95": 799
+  },
+  "tools": {
+   "get_prices": {
+    "calls": 8,
+    "p50_ms": 18,
+    "p95_ms": 58
+   }
+  },
+  "checks": {
+   "ok": 25,
+   "cluster": 4,
+   "bare": 8
+  },
+  "model": "deepseekv4.1-flash-1017",
+  "speech_cost_rs": 0
+ },
+ "runs": [
+  {
+   "id": "q1-absent-unhali",
+   "rep": 0,
+   "conversation_id": "1c27b6e1803c",
+   "turns": [
+    {
+     "text": "What did summer (Unhali) onion fetch at Lasalgaon on 10 Dec 2026?",
+     "reply": "Lasalgaon did not publish any Unhali (summer) onion rows for 10 Dec 2026 — 0 rows carried that label [A1]. What it did report that day was Red Onion (Local): modal ₹2,300/qtl [A2], with a range of ₹700 to ₹2,880/qtl [A3][A4]. If you need the Unhali line specifically, I can check other mandis or nearby dates.",
+     "error": null,
+     "clean": true,
+     "check_counts": {
+      "ok": 4,
+      "cluster": 1
+     },
+     "flags": [],
+     "calls": [
+      {
+       "tool": "get_prices",
+       "args": {
+        "commodity": "Onion",
+        "market": "Lasalgaon",
+        "date": "2026-12-10",
+        "variety": "Unhali",
+        "strict_variety": true
+       },
+       "answer": {
+        "mandi": "Lasalgaon",
+        "commodity": "Onion",
+        "rows": [
+         {
+          "line": 26148,
+          "date": "2026-12-10",
+          "variety": "Red",
+          "grade": "Local",
+          "min": 700,
+          "max": 2880,
+          "modal": 2300,
+          "flag": null,
+          "also_published_as": [],
+          "fact_modal": "2",
+          "fact_min": "3",
+          "fact_max": "4"
+         }
+        ],
+        "asked_variety_not_reported": "Unhali"
+       },
+       "lines_used": [
+        26148
+       ],
+       "reason": null
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 7312,
+      "cached_tokens": 6656,
+      "completion_tokens": 249,
+      "reasoning_tokens": 52
+     },
+     "cost_rs": 0.0245,
+     "latency_ms": 1541
+    }
+   ]
+  },
+  {
+   "id": "q1-absent-unhali",
+   "rep": 1,
+   "conversation_id": "5ce2ba0f583d",
+   "turns": [
+    {
+     "text": "What did summer (Unhali) onion fetch at Lasalgaon on 10 Dec 2026?",
+     "reply": "Lasalgaon did not report any onion rows labelled Unhali on 10 Dec 2026 [A1]. The only onion row published that day was Red (Local), which fetched a modal price of ₹2,300/qtl [A2], within a range of ₹700 to ₹2,880/qtl [A3][A4]. If you want, I can check Unhali prices at Lasalgaon over a longer window or at another mandi.",
+     "error": null,
+     "clean": true,
+     "check_counts": {
+      "bare": 1,
+      "ok": 3,
+      "cluster": 1
+     },
+     "flags": [],
+     "calls": [
+      {
+       "tool": "get_prices",
+       "args": {
+        "commodity": "Onion",
+        "market": "Lasalgaon",
+        "date": "2026-12-10",
+        "variety": "Unhali",
+        "strict_variety": true
+       },
+       "answer": {
+        "mandi": "Lasalgaon",
+        "commodity": "Onion",
+        "rows": [
+         {
+          "line": 26148,
+          "date": "2026-12-10",
+          "variety": "Red",
+          "grade": "Local",
+          "min": 700,
+          "max": 2880,
+          "modal": 2300,
+          "flag": null,
+          "also_published_as": [],
+          "fact_modal": "2",
+          "fact_min": "3",
+          "fact_max": "4"
+         }
+        ],
+        "asked_variety_not_reported": "Unhali"
+       },
+       "lines_used": [
+        26148
+       ],
+       "reason": null
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 7320,
+      "cached_tokens": 6656,
+      "completion_tokens": 266,
+      "reasoning_tokens": 69
+     },
+     "cost_rs": 0.0256,
+     "latency_ms": 1577
+    }
+   ]
+  },
+  {
+   "id": "q1-absent-unhali",
+   "rep": 3,
+   "conversation_id": "1d4c4e32d5d1",
+   "turns": [
+    {
+     "text": "What did summer (Unhali) onion fetch at Lasalgaon on 10 Dec 2026?",
+     "reply": "Lasalgaon did not report any Unhali (summer) onion on 10 Dec 2026 — zero rows carried that label [A1]. What it published that day was Red onion (Local): modal ₹2,300/qtl [A2], with a range of ₹700 [A3] to ₹2,880 [A4]. If you want, I can check Unhali prices at Lasalgaon over a longer window or at a nearby mandi.",
+     "error": null,
+     "clean": true,
+     "check_counts": {
+      "bare": 1,
+      "ok": 3
+     },
+     "flags": [],
+     "calls": [
+      {
+       "tool": "get_prices",
+       "args": {
+        "commodity": "Onion",
+        "market": "Lasalgaon",
+        "date": "2026-12-10",
+        "variety": "Unhali",
+        "strict_variety": true
+       },
+       "answer": {
+        "mandi": "Lasalgaon",
+        "commodity": "Onion",
+        "rows": [
+         {
+          "line": 26148,
+          "date": "2026-12-10",
+          "variety": "Red",
+          "grade": "Local",
+          "min": 700,
+          "max": 2880,
+          "modal": 2300,
+          "flag": null,
+          "also_published_as": [],
+          "fact_modal": "2",
+          "fact_min": "3",
+          "fact_max": "4"
+         }
+        ],
+        "asked_variety_not_reported": "Unhali"
+       },
+       "lines_used": [
+        26148
+       ],
+       "reason": null
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 7313,
+      "cached_tokens": 6656,
+      "completion_tokens": 304,
+      "reasoning_tokens": 109
+     },
+     "cost_rs": 0.0276,
+     "latency_ms": 1243
+    }
+   ]
+  },
+  {
+   "id": "q1-absent-unhali",
+   "rep": 2,
+   "conversation_id": "a747b2de1cd8",
+   "turns": [
+    {
+     "text": "What did summer (Unhali) onion fetch at Lasalgaon on 10 Dec 2026?",
+     "reply": "Lasalgaon published no rows labelled Unhali (summer) onion for 10 Dec 2026 [A1] — the only onion line that day was Red (Local) [A5].\n\nThat Red onion fetched a modal price of ₹2,300/qtl [A2], within a range of ₹700 [A3] to ₹2,880 [A4] per quintal. If you want, I can pull the Unhali rows from other mandis in reach, or Lasalgaon's Red onion trend over the past week.",
+     "error": null,
+     "clean": true,
+     "check_counts": {
+      "bare": 2,
+      "ok": 3
+     },
+     "flags": [],
+     "calls": [
+      {
+       "tool": "get_prices",
+       "args": {
+        "commodity": "Onion",
+        "market": "Lasalgaon",
+        "date": "2026-12-10",
+        "variety": "Unhali",
+        "strict_variety": true
+       },
+       "answer": {
+        "mandi": "Lasalgaon",
+        "commodity": "Onion",
+        "rows": [
+         {
+          "line": 26148,
+          "date": "2026-12-10",
+          "variety": "Red",
+          "grade": "Local",
+          "min": 700,
+          "max": 2880,
+          "modal": 2300,
+          "flag": null,
+          "also_published_as": [],
+          "fact_modal": "2",
+          "fact_min": "3",
+          "fact_max": "4"
+         }
+        ],
+        "asked_variety_not_reported": "Unhali"
+       },
+       "lines_used": [
+        26148
+       ],
+       "reason": null
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 7345,
+      "cached_tokens": 6656,
+      "completion_tokens": 340,
+      "reasoning_tokens": 129
+     },
+     "cost_rs": 0.03,
+     "latency_ms": 1583
+    }
+   ]
+  },
+  {
+   "id": "q1-absent-red-oct",
+   "rep": 0,
+   "conversation_id": "dc07d36fb683",
+   "turns": [
+    {
+     "text": "What did red onion fetch at Lasalgaon on 10 Oct 2026?",
+     "reply": "Lasalgaon published no rows labelled Red onion for 10 Oct 2026 [A1]; the only onion line that day was Unhali (Local), which fetched a modal ₹3,351/qtl [A2], ranging from ₹1,000 [A3] to ₹3,601 [A4]. If you want the Red variety specifically, I can pull a nearby date or another mandi that reported it.",
+     "error": null,
+     "clean": true,
+     "check_counts": {
+      "bare": 1,
+      "ok": 3
+     },
+     "flags": [],
+     "calls": [
+      {
+       "tool": "get_prices",
+       "args": {
+        "commodity": "Onion",
+        "market": "Lasalgaon",
+        "date": "2026-10-10",
+        "variety": "Red"
+       },
+       "answer": {
+        "mandi": "Lasalgaon",
+        "commodity": "Onion",
+        "rows": [
+         {
+          "line": 19050,
+          "date": "2026-10-10",
+          "variety": "Unhali",
+          "grade": "Local",
+          "min": 1000,
+          "max": 3601,
+          "modal": 3351,
+          "flag": null,
+          "also_published_as": [],
+          "fact_modal": "2",
+          "fact_min": "3",
+          "fact_max": "4"
+         }
+        ],
+        "asked_variety_not_reported": "Red"
+       },
+       "lines_used": [
+        19050
+       ],
+       "reason": null
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 7273,
+      "cached_tokens": 6656,
+      "completion_tokens": 216,
+      "reasoning_tokens": 15
+     },
+     "cost_rs": 0.0222,
+     "latency_ms": 2478
+    }
+   ]
+  },
+  {
+   "id": "q1-absent-red-oct",
+   "rep": 1,
+   "conversation_id": "6b30234e4315",
+   "turns": [
+    {
+     "text": "What did red onion fetch at Lasalgaon on 10 Oct 2026?",
+     "reply": "Lasalgaon did not publish any row labelled Red onion on 10 Oct 2026 — zero such rows [A1]. What it did report that day was Unhali onion (Local grade), at a modal price of ₹3,351/qtl [A2], with a range of ₹1,000/qtl [A3] to ₹3,601/qtl [A4]. If you need Red specifically, I can check nearby mandis or another date.",
+     "error": null,
+     "clean": true,
+     "check_counts": {
+      "bare": 1,
+      "ok": 3
+     },
+     "flags": [],
+     "calls": [
+      {
+       "tool": "get_prices",
+       "args": {
+        "commodity": "Onion",
+        "market": "Lasalgaon",
+        "date": "2026-10-10",
+        "variety": "Red"
+       },
+       "answer": {
+        "mandi": "Lasalgaon",
+        "commodity": "Onion",
+        "rows": [
+         {
+          "line": 19050,
+          "date": "2026-10-10",
+          "variety": "Unhali",
+          "grade": "Local",
+          "min": 1000,
+          "max": 3601,
+          "modal": 3351,
+          "flag": null,
+          "also_published_as": [],
+          "fact_modal": "2",
+          "fact_min": "3",
+          "fact_max": "4"
+         }
+        ],
+        "asked_variety_not_reported": "Red"
+       },
+       "lines_used": [
+        19050
+       ],
+       "reason": null
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 7273,
+      "cached_tokens": 6656,
+      "completion_tokens": 235,
+      "reasoning_tokens": 25
+     },
+     "cost_rs": 0.0232,
+     "latency_ms": 3610
+    }
+   ]
+  },
+  {
+   "id": "q1-absent-red-oct",
+   "rep": 2,
+   "conversation_id": "5743890613c5",
+   "turns": [
+    {
+     "text": "What did red onion fetch at Lasalgaon on 10 Oct 2026?",
+     "reply": "Lasalgaon published no rows labelled Red onion on 10 Oct 2026 [A1]. The only onion row that day was Unhali (Local), which fetched a modal price of ₹3,351/qtl [A2], with a range of ₹1,000 to ₹3,601/qtl [A3][A4].",
+     "error": null,
+     "clean": true,
+     "check_counts": {
+      "bare": 1,
+      "ok": 3,
+      "cluster": 1
+     },
+     "flags": [],
+     "calls": [
+      {
+       "tool": "get_prices",
+       "args": {
+        "commodity": "Onion",
+        "market": "Lasalgaon",
+        "date": "2026-10-10",
+        "variety": "Red"
+       },
+       "answer": {
+        "mandi": "Lasalgaon",
+        "commodity": "Onion",
+        "rows": [
+         {
+          "line": 19050,
+          "date": "2026-10-10",
+          "variety": "Unhali",
+          "grade": "Local",
+          "min": 1000,
+          "max": 3601,
+          "modal": 3351,
+          "flag": null,
+          "also_published_as": [],
+          "fact_modal": "2",
+          "fact_min": "3",
+          "fact_max": "4"
+         }
+        ],
+        "asked_variety_not_reported": "Red"
+       },
+       "lines_used": [
+        19050
+       ],
+       "reason": null
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 7259,
+      "cached_tokens": 6656,
+      "completion_tokens": 184,
+      "reasoning_tokens": 14
+     },
+     "cost_rs": 0.0202,
+     "latency_ms": 5324
+    }
+   ]
+  },
+  {
+   "id": "q1-absent-red-oct",
+   "rep": 3,
+   "conversation_id": "f9ca9930a8d6",
+   "turns": [
+    {
+     "text": "What did red onion fetch at Lasalgaon on 10 Oct 2026?",
+     "reply": "Lasalgaon published no rows labelled Red on 10 Oct 2026 [A1]; the only onion row that day was Unhali (Local), which fetched a modal price of ₹3,351/qtl [A2], with a range of ₹1,000 to ₹3,601/qtl [A3][A4]. If you want the Red variety specifically, I can check nearby mandis or another date.",
+     "error": null,
+     "clean": true,
+     "check_counts": {
+      "bare": 1,
+      "ok": 3,
+      "cluster": 1
+     },
+     "flags": [],
+     "calls": [
+      {
+       "tool": "get_prices",
+       "args": {
+        "commodity": "Onion",
+        "market": "Lasalgaon",
+        "date": "2026-10-10",
+        "variety": "Red"
+       },
+       "answer": {
+        "mandi": "Lasalgaon",
+        "commodity": "Onion",
+        "rows": [
+         {
+          "line": 19050,
+          "date": "2026-10-10",
+          "variety": "Unhali",
+          "grade": "Local",
+          "min": 1000,
+          "max": 3601,
+          "modal": 3351,
+          "flag": null,
+          "also_published_as": [],
+          "fact_modal": "2",
+          "fact_min": "3",
+          "fact_max": "4"
+         }
+        ],
+        "asked_variety_not_reported": "Red"
+       },
+       "lines_used": [
+        19050
+       ],
+       "reason": null
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 7259,
+      "cached_tokens": 7040,
+      "completion_tokens": 199,
+      "reasoning_tokens": 12
+     },
+     "cost_rs": 0.0158,
+     "latency_ms": 5210
+    }
+   ]
+  }
+ ]
+}

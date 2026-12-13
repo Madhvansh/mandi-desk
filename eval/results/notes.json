@@ -1,10 +1,14 @@
 {
  "20261213-074258": {
-  "text": "started on 5c14756; the file records the commit at its end. The commits made during the run changed a card label and the startup message, which the model never sees. Later, f3b5391 changed only the comparison tool's answer and card, which none of these 12 questions calls, so this run also stands for f3b5391. The tomato question ran separately",
+  "text": "started on 5c14756; the file records the commit at its end. The commits made during the run changed a card label and the startup message, which the model never sees. Later, f3b5391 changed only the comparison tool's answer and card, which none of these 12 questions calls, so this run also stands for f3b5391. The tomato question ran separately. The direction and minus rules added later to the number check (c0853c3) were replayed on these replies: no finding changed. get_prices changed later (0fccd9f) only when the asked variety is absent, which none of these questions asks",
   "concurrency": 3
  },
  "20261213-075021": {
   "text": "its run #1 wrote that Amrawati (Rs 1,700) was higher than Panvel (Rs 2,250); every figure checked out, so the number check passed it. The rule that fails it was added after this run, and the tool now states each comparison itself",
+  "concurrency": 2
+ },
+ "20261213-075409": {
+  "text": "later commits (c0853c3 number check, 0fccd9f get_prices) do not touch this question's tool; the number check change was replayed on its replies with no finding changed",
   "concurrency": 2
  }
 }
