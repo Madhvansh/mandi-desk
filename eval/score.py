@@ -172,7 +172,7 @@ def main():
              + work_line(paths, datas),
              f"- figures in replies: {checks.get('ok', 0)} verified, {checks.get('bare', 0)} filled in from a bare id, "
              f"{checks.get('uncited', 0)} uncited but equal to a fact, "
-             f"{checks.get('mismatch', 0) + checks.get('stray', 0) + checks.get('entity', 0) + checks.get('unknown', 0)} flagged", "",
+             f"{checks.get('mismatch', 0) + checks.get('stray', 0) + checks.get('entity', 0) + checks.get('unknown', 0) + checks.get('direction', 0)} flagged", "",
              "| question | language | runs passed |", "| --- | --- | --- |"]
     for qid, v in by_item.items():
         lines.append(f"| {qid} | {items[qid]['lang']} | {sum(v)} of {len(v)} |")

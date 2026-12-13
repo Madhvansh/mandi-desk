@@ -45,13 +45,14 @@ class Token:
     tol: float
     rupee: bool
     unit: str            # rs, qtl, km, pct, days or ""
+    neg: bool = False    # written with a minus sign ("−₹2,000"); a range dash ("₹700–₹2,880") is not one
 
 
 @dataclass
 class Finding:
     start: int
     end: int
-    kind: str            # ok, mismatch, unknown, bare, uncited, stray, entity
+    kind: str            # ok, mismatch, unknown, bare, uncited, stray, entity, direction
     fact: str | None = None
     message: str = ""
     value: object = None
@@ -69,7 +70,21 @@ class Report:
 
     @property
     def clean(self) -> bool:
-        return not any(f.kind in ("mismatch", "unknown", "stray", "entity") for f in self.findings)
+        return not any(f.kind in FLAGS for f in self.findings)
+
+
+FLAGS = ("mismatch", "unknown", "stray", "entity", "direction")
+MINUS = "-−–"
+# Words that say which way a difference goes. A figure that equals a negative fact (a loss against selling at home)
+# but is written without a minus is read by its own words: gain words and no loss word contradict the fact. Measured
+# on the 186 replies recorded in eval runs: 86 such figures, all worded as losses, none flagged. Known limit: a
+# sentence whose subject is home ("selling at home made Rs 3.39 more") is flagged, though it is right.
+GAIN_WORDS = re.compile(r"\b(more|higher|above|(?<!change in )gain(s|ed)?|ahead|extra|profit(s|able)?|beat(s|ing)?|better|"
+                        r"earn(s|ed)?|surplus)\b|ज़्यादा|ज्यादा|अधिक|फ़ायदा|फायदा|लाभ|बढ़त|मुनाफ़ा|मुनाफा|बेहतर|जास्त|नफा|चांगल",
+                        re.IGNORECASE)
+LOSS_WORDS = re.compile(r"\b(less|lower|below|behind|loss(es)?|lost|los(e|es|ing)|short(fall)?|wors(e|t)|minus|negative|"
+                        r"deficit|under|down|cheaper|fell|drop(s|ped)?|cost(s|ing)?|trail(s|ed|ing)?|lag(s|ged)?)\b"
+                        r"|कम|घाटा|घाटे|नुकसान|पीछे|हानि|नकारात्मक|माइनस|तोटा|तोट्या|तूट|मागे|घट|उणे|वजा", re.IGNORECASE)
 
 
 def _tokens(text: str) -> list[Token]:
@@ -101,9 +116,13 @@ def _tokens(text: str) -> list[Token]:
             unit = ""
         rupee = bool(m.group("cur")) or "/" in unit_raw or "per" in unit_raw or "प्रति" in unit_raw
         start = m.start("cur") if m.group("cur") else m.start("num")
+        # a minus touching the figure, after a space or bracket: "−₹2,000", "(-3.39". After a digit it is a range.
+        neg = start > 0 and t[start - 1] in MINUS and (start == 1 or not t[start - 2].isalnum())
+        if neg:
+            start -= 1
         if ABOUT.search(t[max(0, start - 14):start]):
             tol = max(tol, abs(v) * 0.01)
-        out.append(Token(start, m.end(), v, tol, rupee, unit))
+        out.append(Token(start, m.end(), v, tol, rupee, unit, neg))
     return out
 
 
@@ -155,8 +174,28 @@ def _matches(t: Token, f: dict) -> bool:
     if t.unit and t.unit != kind_f:
         return False
     fv = float(fv)
-    # a loss written in words ("₹2,16,918 behind") matches a negative fact; an explicit minus must agree
+    if t.neg:                       # an explicit minus must agree with the fact's sign
+        return fv < 0 and abs(t.value - abs(fv)) <= t.tol + 1e-9
+    # a loss written in words ("₹2,16,918 behind") matches a negative fact; _directions then reads those words
     return abs(t.value - fv) <= t.tol + 1e-9 or (fv < 0 and abs(t.value - abs(fv)) <= t.tol + 1e-9)
+
+
+def _directions(text: str, rep: "Report", facts: dict) -> None:
+    """A figure that equals a negative fact but carries no minus must not be worded as a gain. Its words run from the
+    previous figure or citation to the next one, inside its sentence, so another figure's words do not leak in."""
+    for n, f in enumerate(rep.findings):
+        fa = facts.get(f.fact) if f.kind == "ok" else None
+        v = fa.get("value") if fa else None
+        if not isinstance(v, (int, float)) or v >= 0 or text[f.start] in MINUS:
+            continue
+        s0 = _sentence_start(text, f.start)
+        m = re.compile(r"[!?।\n]|\.(\s|$)").search(text, f.start)
+        left = max([s0] + [x.end for x in rep.findings if x.end <= f.start])
+        right = min([m.start() if m else len(text)] + [x.start for x in rep.findings if x.start >= f.end])
+        words = text[left:right]
+        if GAIN_WORDS.search(words) and not LOSS_WORDS.search(words):
+            rep.findings[n] = Finding(f.start, f.end, "direction", f.fact,
+                                      f"[{f.fact}] is {fmt_value(fa)}, a loss, but the words here read as a gain", v)
 
 
 def _sentence_start(text: str, pos: int) -> int:
@@ -258,6 +297,7 @@ def check(reply: str, facts: dict, user_numbers: set | None = None, names: dict 
         else:
             rep.findings.append(Finding(t.start, t.end, "stray", None, "not from the data"))
     rep.findings.sort(key=lambda f: (f.start, f.end))
+    _directions(text, rep, facts)
     return rep
 
 

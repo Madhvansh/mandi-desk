@@ -25,6 +25,7 @@ async def main():
     from mcp import Client
     from mandi_desk.chat import Desk, TokenFactory
     from mandi_desk.server import srv
+    from mandi_desk import numbers
     items = [json.loads(l) for l in open(HERE / "questions.jsonl", encoding="utf-8")]
     if a.only:
         items = [i for i in items if i["id"] in a.only.split(",")]
@@ -44,7 +45,7 @@ async def main():
                     turns.append({"text": text, "reply": r["reply"], "error": r["error"], "clean": r["clean"],
                                   "check_counts": r["check_counts"],
                                   "flags": [(f["kind"], f["message"]) for f in r["checks"]
-                                            if f["kind"] in ("mismatch", "stray", "entity", "unknown")],
+                                            if f["kind"] in numbers.FLAGS],
                                   "calls": [{"tool": c["tool"], "args": c["args"], "answer": c["envelope"].get("answer"),
                                              "lines_used": c["envelope"].get("lines_used"),
                                              "reason": c["envelope"].get("reason")} for c in r["calls"]],

@@ -105,3 +105,46 @@ def test_days_listed_before_a_month_are_dates():
                   "7 और 8 दिसंबर को जीती; सबसे ज़्यादा गुंजाइश ₹3,000 [A8]।"]:
         r = check(reply, facts)
         assert r.clean and [f.kind for f in r.findings] == ["ok"], (reply, [(f.kind, f.message) for f in r.findings])
+
+
+# Direction: the figures match, the words say the opposite. Facts from Q2 and the transporter's quote.
+D = {"A12": {"value": -3.39, "unit": "rs_per_qtl", "label": "Track record (one full truck): mean gain over selling at home"},
+     "A30": {"value": -216918, "unit": "rs", "label": "Track record (full plan): total gain over selling everything at home"},
+     "A5": {"value": 16084, "unit": "rs", "label": "Gain over selling everything at home"},
+     "A3": {"value": 6, "unit": "days", "label": "Track record (one full truck): went and beat home"},
+     "A8": {"value": 3000, "unit": "rs", "label": "Room for freight on 7 Dec 2026"},
+     "A11": {"value": -2000, "unit": "rs", "label": "Room for freight on 10 Dec 2026"},
+     "A16": {"value": -4400, "unit": "rs", "label": "If the trip had run on every matched day: total over selling at home"},
+     "A40": {"value": 2300, "unit": "rs_per_qtl", "label": "Nashik modal"},
+     "A41": {"value": 700, "unit": "rs_per_qtl", "label": "Nashik min"}}
+
+def dkinds(text):
+    return [(f.kind, f.fact) for f in check(text, D).findings if f.kind not in ("cluster",)]
+
+def test_a_loss_worded_as_a_gain_is_flagged():
+    assert dkinds("On average it made ₹3.39 a quintal more than selling at home [A12].") == [("direction", "A12")]
+    assert dkinds("The whole plan would have gained ₹2,16,918 [A30] over those days.") == [("direction", "A30")]
+    assert dkinds("पूरी योजना से ₹2,16,918 का फ़ायदा होता [A30]।") == [("direction", "A30")]
+    assert dkinds("संपूर्ण योजनेने ₹२,१६,९१८ जास्त मिळवले [A30].") == [("direction", "A30")]
+    r = check("The mean gain over selling at home was ₹3.39/qtl [A12].", D)
+    assert not r.clean and "a loss" in r.findings[0].message
+
+def test_a_loss_worded_as_a_loss_passes():
+    assert dkinds("On average it made ₹3.39 a quintal less than selling at home [A12].") == [("ok", "A12")]
+    assert dkinds("The mean gain over selling at home was ₹3.39/qtl [A12], a loss.") == [("ok", "A12")]
+    assert dkinds("और कुल मिलाकर ₹2,16,918 का नुकसान दिखा [A30]।") == [("ok", "A30")]
+    assert dkinds("एकूण ₹२,१६,९१८ ची तूट आली [A30].") == [("ok", "A30")]
+    assert dkinds("Run every day, it would have left you ₹4,400 worse off than selling at home [A16].") == [("ok", "A16")]
+
+def test_another_figures_words_do_not_leak():
+    # "beat" and "gains" belong to the figures before; the loss figure carries its own loss word
+    assert dkinds("It beat home on 6 days [A3], but averaged ₹3.39 a quintal less [A12].") == [("ok", "A3"), ("ok", "A12")]
+    assert dkinds("The plan gains ₹16,084 [A5] while the replay lost ₹2,16,918 [A30].") == [("ok", "A5"), ("ok", "A30")]
+    assert dkinds("Room was ₹3,000 on 7 Dec [A8] but negative on 10 Dec [A11].") == [("ok", "A8"), ("bare", "A11")]
+
+def test_a_written_minus_must_agree_with_the_sign():
+    assert dkinds("The mean gain was −₹3.39/qtl [A12].") == [("ok", "A12")]
+    assert dkinds("The whole plan: -₹2,16,918 [A30].") == [("ok", "A30")]
+    assert dkinds("The plan gains −₹16,084 [A5].") == [("mismatch", "A5")]
+    # a dash between two figures is a range, not a minus
+    assert dkinds("Nashik traded ₹700–₹2,300 [A41][A40].") == [("ok", "A41"), ("ok", "A40")]
