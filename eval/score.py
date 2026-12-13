@@ -30,7 +30,11 @@ def judge(e: dict, run: dict):
             why.append(f"answer null: {(c['reason'] or '')[:90]}")
         else:
             for k, v in (e.get("answer") or {}).items():
-                if not isinstance(ans.get(k), (int, float)) or abs(ans[k] - v) > 0.5:
+                if v is None:                            # the field must be absent, e.g. no gain when home has no price
+                    bad = ans.get(k) is not None
+                else:
+                    bad = not isinstance(ans.get(k), (int, float)) or abs(ans[k] - v) > 0.5
+                if bad:
                     why.append(f"{k}={ans.get(k)}, expected {v} (args {c['args']})")
             if e.get("lines") and c.get("lines_used") != e["lines"]:
                 why.append(f"lines {c.get('lines_used')}, expected {e['lines']}")

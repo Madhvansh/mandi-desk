@@ -1,0 +1,1136 @@
+{
+ "k": 4,
+ "stamp": "20261213-113400",
+ "commit": "48e1ae9",
+ "concurrency": 2,
+ "stats": {
+  "turns": 4,
+  "errors": 0,
+  "cost_rs": 0.2441,
+  "prompt_tokens": 36637,
+  "cached_tokens": 26368,
+  "cached_share": 0.72,
+  "completion_tokens": 1705,
+  "model_ms": {
+   "p50": 1042,
+   "p95": 1395
+  },
+  "tools": {
+   "plan_trucks": {
+    "calls": 4,
+    "p50_ms": 1070,
+    "p95_ms": 1076
+   }
+  },
+  "checks": {
+   "cluster": 15,
+   "ok": 52,
+   "uncited": 1
+  },
+  "model": "deepseekv4.1-flash-1017",
+  "speech_cost_rs": 0
+ },
+ "runs": [
+  {
+   "id": "q2-tomato-nohome",
+   "rep": 1,
+   "conversation_id": "4c48a6c37c64",
+   "turns": [
+    {
+     "text": "I have 160 quintals of tomato at Lasalgaon and our trucks carry 70 quintals. At most one truck per mandi, within 150 km. Where should each truck go, and how much more do we make than selling everything at Lasalgaon?",
+     "reply": "Lasalgaon reports no tomato at all in this data, so selling everything at home isn't an option — every load must leave, and there is no gain-over-home figure to report [A8][A29].\n\nThe plan: 70 qtl to Shrirampur (₹1,000/qtl, 87 km) [A11][A13][A12], 70 qtl to Rahata (₹875/qtl, 63.1 km) [A17][A19][A18], and the remaining 20 qtl to Sangamner (₹750/qtl, 73.8 km) [A23][A25][A24]. Total value of the loads is ₹127,218 [A29].\n\nThe \"at most one truck per mandi\" rule costs ₹10,782 versus the best plan without it [A30]. Sangamner is the weakest slot — its price only has to fall ₹14.2/qtl for the plan to change [A36].",
+     "error": null,
+     "clean": true,
+     "check_counts": {
+      "cluster": 4,
+      "ok": 12
+     },
+     "flags": [],
+     "calls": [
+      {
+       "tool": "plan_trucks",
+       "args": {
+        "commodity": "Tomato",
+        "origin": "Lasalgaon",
+        "quantity_qtl": 160,
+        "truck_capacity_qtl": 70,
+        "max_km": 150,
+        "max_trucks_per_mandi": 1
+       },
+       "answer": {
+        "plan": [
+         {
+          "mandi": "Shrirampur",
+          "qtl": 70
+         },
+         {
+          "mandi": "Rahata",
+          "qtl": 70
+         },
+         {
+          "mandi": "Sangamner",
+          "qtl": 20
+         }
+        ],
+        "trucks": [
+         {
+          "truck": 1,
+          "mandi": "Shrirampur",
+          "qtl": 70,
+          "road_km": 87,
+          "expected_price": 1000,
+          "latest_price": 1000,
+          "latest_date": "2026-12-11",
+          "net_per_qtl": 993,
+          "trip_cost_rs": 6960,
+          "load_value_rs": 62550,
+          "fact_qtl": "11",
+          "fact_km": "12",
+          "fact_expected": "13",
+          "fact_net": "14",
+          "fact_trip": "15",
+          "fact_value": "16"
+         },
+         {
+          "truck": 2,
+          "mandi": "Rahata",
+          "qtl": 70,
+          "road_km": 63.1,
+          "expected_price": 875,
+          "latest_price": 875,
+          "latest_date": "2026-12-11",
+          "net_per_qtl": 868,
+          "trip_cost_rs": 5048,
+          "load_value_rs": 55712,
+          "fact_qtl": "17",
+          "fact_km": "18",
+          "fact_expected": "19",
+          "fact_net": "20",
+          "fact_trip": "21",
+          "fact_value": "22"
+         },
+         {
+          "truck": 3,
+          "mandi": "Sangamner",
+          "qtl": 20,
+          "road_km": 73.8,
+          "expected_price": 750,
+          "latest_price": 750,
+          "latest_date": "2026-12-11",
+          "net_per_qtl": 743,
+          "trip_cost_rs": 5904,
+          "load_value_rs": 8956,
+          "fact_qtl": "23",
+          "fact_km": "24",
+          "fact_expected": "25",
+          "fact_net": "26",
+          "fact_trip": "27",
+          "fact_value": "28"
+         }
+        ],
+        "plan_total_rs": 127218,
+        "home_total_rs": null,
+        "gain_rs": null,
+        "no_home_price": "Lasalgaon reports no Tomato at all in this data; selling at Lasalgaon is not an option in this plan, so there is no gain over selling at home and no track record against home",
+        "cap_cost_rs": 10782,
+        "rule_cost_rs": null,
+        "next_best": [
+         {
+          "mandi": "Shrirampur",
+          "qtl": 70,
+          "gap_rs_per_qtl": 238.97,
+          "close_call": false,
+          "fact_gap": "31",
+          "fact_margin": "32",
+          "drop_margin_rs_per_qtl": 238.97
+         },
+         {
+          "mandi": "Rahata",
+          "qtl": 70,
+          "gap_rs_per_qtl": 141.29,
+          "close_call": false,
+          "fact_gap": "33",
+          "fact_margin": "34",
+          "drop_margin_rs_per_qtl": 125
+         },
+         {
+          "mandi": "Sangamner",
+          "qtl": 20,
+          "gap_rs_per_qtl": 14.2,
+          "close_call": false,
+          "fact_gap": "35",
+          "fact_margin": "36",
+          "drop_margin_rs_per_qtl": 14.2
+         }
+        ],
+        "close_calls": [],
+        "runner_up": {
+         "plan": [
+          {
+           "mandi": "Shrirampur",
+           "qtl": 70
+          },
+          {
+           "mandi": "Rahata",
+           "qtl": 70
+          },
+          {
+           "mandi": "Pimpalgaon Baswant",
+           "qtl": 20
+          }
+         ],
+         "total_rs": 126934,
+         "gap_rs": 284,
+         "fact_gap": "37"
+        },
+        "track_record": null,
+        "plan_replay": null,
+        "fact_ids": {
+         "qty": "1",
+         "home_none": "8",
+         "total": "29",
+         "cap_cost": "30"
+        },
+        "candidates": [
+         {
+          "mandi": "Shrirampur",
+          "road_km": 87,
+          "expected_price": 1000,
+          "net_per_qtl": 993,
+          "latest_date": "2026-12-11",
+          "latest_lines": [
+           26329
+          ]
+         },
+         {
+          "mandi": "Nashik",
+          "road_km": 56.8,
+          "expected_price": 450,
+          "net_per_qtl": 443,
+          "latest_date": "2026-12-10",
+          "latest_lines": [
+           26236
+          ]
+         },
+         {
+          "mandi": "Pimpalgaon Baswant",
+          "road_km": 28.6,
+          "expected_price": 555,
+          "net_per_qtl": 548,
+          "latest_date": "2026-12-10",
+          "latest_lines": [
+           26237
+          ]
+         },
+         {
+          "mandi": "Rahata",
+          "road_km": 63.1,
+          "expected_price": 875,
+          "net_per_qtl": 868,
+          "latest_date": "2026-12-11",
+          "latest_lines": [
+           26327
+          ]
+         },
+         {
+          "mandi": "Chattrapati Sambhajinagar",
+          "road_km": 133.3,
+          "expected_price": 700,
+          "net_per_qtl": 693,
+          "latest_date": "2026-12-10",
+          "latest_lines": [
+           26224
+          ]
+         },
+         {
+          "mandi": "Sangamner",
+          "road_km": 73.8,
+          "expected_price": 750,
+          "net_per_qtl": 743,
+          "latest_date": "2026-12-11",
+          "latest_lines": [
+           26328
+          ]
+         }
+        ]
+       },
+       "lines_used": [
+        25582,
+        25583,
+        25584,
+        25587,
+        25600,
+        25672,
+        25673,
+        25674,
+        25676,
+        25684,
+        25685,
+        25811,
+        25812,
+        25815,
+        25824,
+        25825,
+        25947,
+        25948,
+        25951,
+        25964,
+        25965,
+        26078,
+        26079,
+        26080,
+        26083,
+        26095,
+        26096,
+        26220,
+        26221,
+        26222,
+        26224,
+        26236,
+        26237,
+        26327,
+        26328,
+        26329
+       ],
+       "reason": null
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 9150,
+      "cached_tokens": 5120,
+      "completion_tokens": 444,
+      "reasoning_tokens": 113
+     },
+     "cost_rs": 0.0821,
+     "latency_ms": 3421
+    }
+   ]
+  },
+  {
+   "id": "q2-tomato-nohome",
+   "rep": 0,
+   "conversation_id": "19c9db02380b",
+   "turns": [
+    {
+     "text": "I have 160 quintals of tomato at Lasalgaon and our trucks carry 70 quintals. At most one truck per mandi, within 150 km. Where should each truck go, and how much more do we make than selling everything at Lasalgaon?",
+     "reply": "**Plan for tomorrow (12 Dec 2026):** Truck 1 — 70 qtl to Shrirampur (87 km, expected ₹1,000/qtl) [A11][A12][A13]; Truck 2 — 70 qtl to Rahata (63.1 km, ₹875/qtl) [A17][A18][A19]; Truck 3 — 20 qtl to Sangamner (73.8 km, ₹750/qtl) [A23][A24][A25]. Total value of all loads: ₹1,27,218 [A29].\n\nOn the gain over home: Lasalgaon reports no tomato at all in this data (0 rows) [A8], so selling everything at Lasalgaon is not an option here and there is no gain-over-home figure to report — every load has to leave.\n\nYour one-truck-per-mandi rule costs ₹10,782 compared with the best plan without it [A30]; the closest call is Sangamner, which stays in the plan only while its price holds within ₹14.2/qtl [A36].",
+     "error": null,
+     "clean": true,
+     "check_counts": {
+      "ok": 13,
+      "cluster": 3
+     },
+     "flags": [],
+     "calls": [
+      {
+       "tool": "plan_trucks",
+       "args": {
+        "commodity": "Tomato",
+        "origin": "Lasalgaon",
+        "quantity_qtl": 160,
+        "truck_capacity_qtl": 70,
+        "max_trucks_per_mandi": 1,
+        "max_km": 150
+       },
+       "answer": {
+        "plan": [
+         {
+          "mandi": "Shrirampur",
+          "qtl": 70
+         },
+         {
+          "mandi": "Rahata",
+          "qtl": 70
+         },
+         {
+          "mandi": "Sangamner",
+          "qtl": 20
+         }
+        ],
+        "trucks": [
+         {
+          "truck": 1,
+          "mandi": "Shrirampur",
+          "qtl": 70,
+          "road_km": 87,
+          "expected_price": 1000,
+          "latest_price": 1000,
+          "latest_date": "2026-12-11",
+          "net_per_qtl": 993,
+          "trip_cost_rs": 6960,
+          "load_value_rs": 62550,
+          "fact_qtl": "11",
+          "fact_km": "12",
+          "fact_expected": "13",
+          "fact_net": "14",
+          "fact_trip": "15",
+          "fact_value": "16"
+         },
+         {
+          "truck": 2,
+          "mandi": "Rahata",
+          "qtl": 70,
+          "road_km": 63.1,
+          "expected_price": 875,
+          "latest_price": 875,
+          "latest_date": "2026-12-11",
+          "net_per_qtl": 868,
+          "trip_cost_rs": 5048,
+          "load_value_rs": 55712,
+          "fact_qtl": "17",
+          "fact_km": "18",
+          "fact_expected": "19",
+          "fact_net": "20",
+          "fact_trip": "21",
+          "fact_value": "22"
+         },
+         {
+          "truck": 3,
+          "mandi": "Sangamner",
+          "qtl": 20,
+          "road_km": 73.8,
+          "expected_price": 750,
+          "latest_price": 750,
+          "latest_date": "2026-12-11",
+          "net_per_qtl": 743,
+          "trip_cost_rs": 5904,
+          "load_value_rs": 8956,
+          "fact_qtl": "23",
+          "fact_km": "24",
+          "fact_expected": "25",
+          "fact_net": "26",
+          "fact_trip": "27",
+          "fact_value": "28"
+         }
+        ],
+        "plan_total_rs": 127218,
+        "home_total_rs": null,
+        "gain_rs": null,
+        "no_home_price": "Lasalgaon reports no Tomato at all in this data; selling at Lasalgaon is not an option in this plan, so there is no gain over selling at home and no track record against home",
+        "cap_cost_rs": 10782,
+        "rule_cost_rs": null,
+        "next_best": [
+         {
+          "mandi": "Shrirampur",
+          "qtl": 70,
+          "gap_rs_per_qtl": 238.97,
+          "close_call": false,
+          "fact_gap": "31",
+          "fact_margin": "32",
+          "drop_margin_rs_per_qtl": 238.97
+         },
+         {
+          "mandi": "Rahata",
+          "qtl": 70,
+          "gap_rs_per_qtl": 141.29,
+          "close_call": false,
+          "fact_gap": "33",
+          "fact_margin": "34",
+          "drop_margin_rs_per_qtl": 125
+         },
+         {
+          "mandi": "Sangamner",
+          "qtl": 20,
+          "gap_rs_per_qtl": 14.2,
+          "close_call": false,
+          "fact_gap": "35",
+          "fact_margin": "36",
+          "drop_margin_rs_per_qtl": 14.2
+         }
+        ],
+        "close_calls": [],
+        "runner_up": {
+         "plan": [
+          {
+           "mandi": "Shrirampur",
+           "qtl": 70
+          },
+          {
+           "mandi": "Rahata",
+           "qtl": 70
+          },
+          {
+           "mandi": "Pimpalgaon Baswant",
+           "qtl": 20
+          }
+         ],
+         "total_rs": 126934,
+         "gap_rs": 284,
+         "fact_gap": "37"
+        },
+        "track_record": null,
+        "plan_replay": null,
+        "fact_ids": {
+         "qty": "1",
+         "home_none": "8",
+         "total": "29",
+         "cap_cost": "30"
+        },
+        "candidates": [
+         {
+          "mandi": "Shrirampur",
+          "road_km": 87,
+          "expected_price": 1000,
+          "net_per_qtl": 993,
+          "latest_date": "2026-12-11",
+          "latest_lines": [
+           26329
+          ]
+         },
+         {
+          "mandi": "Nashik",
+          "road_km": 56.8,
+          "expected_price": 450,
+          "net_per_qtl": 443,
+          "latest_date": "2026-12-10",
+          "latest_lines": [
+           26236
+          ]
+         },
+         {
+          "mandi": "Pimpalgaon Baswant",
+          "road_km": 28.6,
+          "expected_price": 555,
+          "net_per_qtl": 548,
+          "latest_date": "2026-12-10",
+          "latest_lines": [
+           26237
+          ]
+         },
+         {
+          "mandi": "Rahata",
+          "road_km": 63.1,
+          "expected_price": 875,
+          "net_per_qtl": 868,
+          "latest_date": "2026-12-11",
+          "latest_lines": [
+           26327
+          ]
+         },
+         {
+          "mandi": "Chattrapati Sambhajinagar",
+          "road_km": 133.3,
+          "expected_price": 700,
+          "net_per_qtl": 693,
+          "latest_date": "2026-12-10",
+          "latest_lines": [
+           26224
+          ]
+         },
+         {
+          "mandi": "Sangamner",
+          "road_km": 73.8,
+          "expected_price": 750,
+          "net_per_qtl": 743,
+          "latest_date": "2026-12-11",
+          "latest_lines": [
+           26328
+          ]
+         }
+        ]
+       },
+       "lines_used": [
+        25582,
+        25583,
+        25584,
+        25587,
+        25600,
+        25672,
+        25673,
+        25674,
+        25676,
+        25684,
+        25685,
+        25811,
+        25812,
+        25815,
+        25824,
+        25825,
+        25947,
+        25948,
+        25951,
+        25964,
+        25965,
+        26078,
+        26079,
+        26080,
+        26083,
+        26095,
+        26096,
+        26220,
+        26221,
+        26222,
+        26224,
+        26236,
+        26237,
+        26327,
+        26328,
+        26329
+       ],
+       "reason": null
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 9187,
+      "cached_tokens": 5120,
+      "completion_tokens": 457,
+      "reasoning_tokens": 102
+     },
+     "cost_rs": 0.0834,
+     "latency_ms": 3523
+    }
+   ]
+  },
+  {
+   "id": "q2-tomato-nohome",
+   "rep": 2,
+   "conversation_id": "42ac18365499",
+   "turns": [
+    {
+     "text": "I have 160 quintals of tomato at Lasalgaon and our trucks carry 70 quintals. At most one truck per mandi, within 150 km. Where should each truck go, and how much more do we make than selling everything at Lasalgaon?",
+     "reply": "Lasalgaon has no tomato price in this data (0 rows), so selling everything at home isn't an option and there is no gain over home to report [A8][A29]. The plan sends 70 qtl to Shrirampur (₹1,000/qtl, 87 km) [A11][A13][A12], 70 qtl to Rahata (₹875/qtl, 63.1 km) [A17][A19][A18], and the last 20 qtl to Sangamner (₹750/qtl, 73.8 km) [A23][A25][A24], for a total load value of ₹1,27,218 [A29]. Your one-truck-per-mandi rule costs ₹10,782 versus the best plan without it [A30].",
+     "error": null,
+     "clean": true,
+     "check_counts": {
+      "ok": 12,
+      "cluster": 4
+     },
+     "flags": [],
+     "calls": [
+      {
+       "tool": "plan_trucks",
+       "args": {
+        "commodity": "Tomato",
+        "origin": "Lasalgaon",
+        "quantity_qtl": 160,
+        "truck_capacity_qtl": 70,
+        "max_trucks_per_mandi": 1,
+        "max_km": 150
+       },
+       "answer": {
+        "plan": [
+         {
+          "mandi": "Shrirampur",
+          "qtl": 70
+         },
+         {
+          "mandi": "Rahata",
+          "qtl": 70
+         },
+         {
+          "mandi": "Sangamner",
+          "qtl": 20
+         }
+        ],
+        "trucks": [
+         {
+          "truck": 1,
+          "mandi": "Shrirampur",
+          "qtl": 70,
+          "road_km": 87,
+          "expected_price": 1000,
+          "latest_price": 1000,
+          "latest_date": "2026-12-11",
+          "net_per_qtl": 993,
+          "trip_cost_rs": 6960,
+          "load_value_rs": 62550,
+          "fact_qtl": "11",
+          "fact_km": "12",
+          "fact_expected": "13",
+          "fact_net": "14",
+          "fact_trip": "15",
+          "fact_value": "16"
+         },
+         {
+          "truck": 2,
+          "mandi": "Rahata",
+          "qtl": 70,
+          "road_km": 63.1,
+          "expected_price": 875,
+          "latest_price": 875,
+          "latest_date": "2026-12-11",
+          "net_per_qtl": 868,
+          "trip_cost_rs": 5048,
+          "load_value_rs": 55712,
+          "fact_qtl": "17",
+          "fact_km": "18",
+          "fact_expected": "19",
+          "fact_net": "20",
+          "fact_trip": "21",
+          "fact_value": "22"
+         },
+         {
+          "truck": 3,
+          "mandi": "Sangamner",
+          "qtl": 20,
+          "road_km": 73.8,
+          "expected_price": 750,
+          "latest_price": 750,
+          "latest_date": "2026-12-11",
+          "net_per_qtl": 743,
+          "trip_cost_rs": 5904,
+          "load_value_rs": 8956,
+          "fact_qtl": "23",
+          "fact_km": "24",
+          "fact_expected": "25",
+          "fact_net": "26",
+          "fact_trip": "27",
+          "fact_value": "28"
+         }
+        ],
+        "plan_total_rs": 127218,
+        "home_total_rs": null,
+        "gain_rs": null,
+        "no_home_price": "Lasalgaon reports no Tomato at all in this data; selling at Lasalgaon is not an option in this plan, so there is no gain over selling at home and no track record against home",
+        "cap_cost_rs": 10782,
+        "rule_cost_rs": null,
+        "next_best": [
+         {
+          "mandi": "Shrirampur",
+          "qtl": 70,
+          "gap_rs_per_qtl": 238.97,
+          "close_call": false,
+          "fact_gap": "31",
+          "fact_margin": "32",
+          "drop_margin_rs_per_qtl": 238.97
+         },
+         {
+          "mandi": "Rahata",
+          "qtl": 70,
+          "gap_rs_per_qtl": 141.29,
+          "close_call": false,
+          "fact_gap": "33",
+          "fact_margin": "34",
+          "drop_margin_rs_per_qtl": 125
+         },
+         {
+          "mandi": "Sangamner",
+          "qtl": 20,
+          "gap_rs_per_qtl": 14.2,
+          "close_call": false,
+          "fact_gap": "35",
+          "fact_margin": "36",
+          "drop_margin_rs_per_qtl": 14.2
+         }
+        ],
+        "close_calls": [],
+        "runner_up": {
+         "plan": [
+          {
+           "mandi": "Shrirampur",
+           "qtl": 70
+          },
+          {
+           "mandi": "Rahata",
+           "qtl": 70
+          },
+          {
+           "mandi": "Pimpalgaon Baswant",
+           "qtl": 20
+          }
+         ],
+         "total_rs": 126934,
+         "gap_rs": 284,
+         "fact_gap": "37"
+        },
+        "track_record": null,
+        "plan_replay": null,
+        "fact_ids": {
+         "qty": "1",
+         "home_none": "8",
+         "total": "29",
+         "cap_cost": "30"
+        },
+        "candidates": [
+         {
+          "mandi": "Shrirampur",
+          "road_km": 87,
+          "expected_price": 1000,
+          "net_per_qtl": 993,
+          "latest_date": "2026-12-11",
+          "latest_lines": [
+           26329
+          ]
+         },
+         {
+          "mandi": "Nashik",
+          "road_km": 56.8,
+          "expected_price": 450,
+          "net_per_qtl": 443,
+          "latest_date": "2026-12-10",
+          "latest_lines": [
+           26236
+          ]
+         },
+         {
+          "mandi": "Pimpalgaon Baswant",
+          "road_km": 28.6,
+          "expected_price": 555,
+          "net_per_qtl": 548,
+          "latest_date": "2026-12-10",
+          "latest_lines": [
+           26237
+          ]
+         },
+         {
+          "mandi": "Rahata",
+          "road_km": 63.1,
+          "expected_price": 875,
+          "net_per_qtl": 868,
+          "latest_date": "2026-12-11",
+          "latest_lines": [
+           26327
+          ]
+         },
+         {
+          "mandi": "Chattrapati Sambhajinagar",
+          "road_km": 133.3,
+          "expected_price": 700,
+          "net_per_qtl": 693,
+          "latest_date": "2026-12-10",
+          "latest_lines": [
+           26224
+          ]
+         },
+         {
+          "mandi": "Sangamner",
+          "road_km": 73.8,
+          "expected_price": 750,
+          "net_per_qtl": 743,
+          "latest_date": "2026-12-11",
+          "latest_lines": [
+           26328
+          ]
+         }
+        ]
+       },
+       "lines_used": [
+        25582,
+        25583,
+        25584,
+        25587,
+        25600,
+        25672,
+        25673,
+        25674,
+        25676,
+        25684,
+        25685,
+        25811,
+        25812,
+        25815,
+        25824,
+        25825,
+        25947,
+        25948,
+        25951,
+        25964,
+        25965,
+        26078,
+        26079,
+        26080,
+        26083,
+        26095,
+        26096,
+        26220,
+        26221,
+        26222,
+        26224,
+        26236,
+        26237,
+        26327,
+        26328,
+        26329
+       ],
+       "reason": null
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 9150,
+      "cached_tokens": 7040,
+      "completion_tokens": 393,
+      "reasoning_tokens": 100
+     },
+     "cost_rs": 0.0529,
+     "latency_ms": 2738
+    }
+   ]
+  },
+  {
+   "id": "q2-tomato-nohome",
+   "rep": 3,
+   "conversation_id": "b1dea479f755",
+   "turns": [
+    {
+     "text": "I have 160 quintals of tomato at Lasalgaon and our trucks carry 70 quintals. At most one truck per mandi, within 150 km. Where should each truck go, and how much more do we make than selling everything at Lasalgaon?",
+     "reply": "Lasalgaon reports no tomato at all in this data, so selling everything at home isn't an option — there is no gain over home to report [A8][A29].\n\nThe plan is: one truck of 70 qtl to Shrirampur (87 km, ₹1,000/qtl expected, ₹993/qtl net) [A11][A12][A13][A14], one truck of 70 qtl to Rahata (63.1 km, ₹875/qtl, ₹868/qtl net) [A17][A18][A19][A20], and the remaining 20 qtl to Sangamner (73.8 km, ₹750/qtl, ₹743/qtl net) [A23][A24][A25][A26]. Total value of the loads is ₹1,27,218 [A29], and the one-truck-per-mandi rule costs ₹10,782 versus the best plan without it [A30].\n\nNote Sangamner is a close call — its price only needs to fall ₹14.2/qtl before the plan shifts that 20 qtl elsewhere [A36].",
+     "error": null,
+     "clean": true,
+     "check_counts": {
+      "cluster": 4,
+      "ok": 15,
+      "uncited": 1
+     },
+     "flags": [],
+     "calls": [
+      {
+       "tool": "plan_trucks",
+       "args": {
+        "commodity": "Tomato",
+        "origin": "Lasalgaon",
+        "quantity_qtl": 160,
+        "truck_capacity_qtl": 70,
+        "max_trucks_per_mandi": 1,
+        "max_km": 150
+       },
+       "answer": {
+        "plan": [
+         {
+          "mandi": "Shrirampur",
+          "qtl": 70
+         },
+         {
+          "mandi": "Rahata",
+          "qtl": 70
+         },
+         {
+          "mandi": "Sangamner",
+          "qtl": 20
+         }
+        ],
+        "trucks": [
+         {
+          "truck": 1,
+          "mandi": "Shrirampur",
+          "qtl": 70,
+          "road_km": 87,
+          "expected_price": 1000,
+          "latest_price": 1000,
+          "latest_date": "2026-12-11",
+          "net_per_qtl": 993,
+          "trip_cost_rs": 6960,
+          "load_value_rs": 62550,
+          "fact_qtl": "11",
+          "fact_km": "12",
+          "fact_expected": "13",
+          "fact_net": "14",
+          "fact_trip": "15",
+          "fact_value": "16"
+         },
+         {
+          "truck": 2,
+          "mandi": "Rahata",
+          "qtl": 70,
+          "road_km": 63.1,
+          "expected_price": 875,
+          "latest_price": 875,
+          "latest_date": "2026-12-11",
+          "net_per_qtl": 868,
+          "trip_cost_rs": 5048,
+          "load_value_rs": 55712,
+          "fact_qtl": "17",
+          "fact_km": "18",
+          "fact_expected": "19",
+          "fact_net": "20",
+          "fact_trip": "21",
+          "fact_value": "22"
+         },
+         {
+          "truck": 3,
+          "mandi": "Sangamner",
+          "qtl": 20,
+          "road_km": 73.8,
+          "expected_price": 750,
+          "latest_price": 750,
+          "latest_date": "2026-12-11",
+          "net_per_qtl": 743,
+          "trip_cost_rs": 5904,
+          "load_value_rs": 8956,
+          "fact_qtl": "23",
+          "fact_km": "24",
+          "fact_expected": "25",
+          "fact_net": "26",
+          "fact_trip": "27",
+          "fact_value": "28"
+         }
+        ],
+        "plan_total_rs": 127218,
+        "home_total_rs": null,
+        "gain_rs": null,
+        "no_home_price": "Lasalgaon reports no Tomato at all in this data; selling at Lasalgaon is not an option in this plan, so there is no gain over selling at home and no track record against home",
+        "cap_cost_rs": 10782,
+        "rule_cost_rs": null,
+        "next_best": [
+         {
+          "mandi": "Shrirampur",
+          "qtl": 70,
+          "gap_rs_per_qtl": 238.97,
+          "close_call": false,
+          "fact_gap": "31",
+          "fact_margin": "32",
+          "drop_margin_rs_per_qtl": 238.97
+         },
+         {
+          "mandi": "Rahata",
+          "qtl": 70,
+          "gap_rs_per_qtl": 141.29,
+          "close_call": false,
+          "fact_gap": "33",
+          "fact_margin": "34",
+          "drop_margin_rs_per_qtl": 125
+         },
+         {
+          "mandi": "Sangamner",
+          "qtl": 20,
+          "gap_rs_per_qtl": 14.2,
+          "close_call": false,
+          "fact_gap": "35",
+          "fact_margin": "36",
+          "drop_margin_rs_per_qtl": 14.2
+         }
+        ],
+        "close_calls": [],
+        "runner_up": {
+         "plan": [
+          {
+           "mandi": "Shrirampur",
+           "qtl": 70
+          },
+          {
+           "mandi": "Rahata",
+           "qtl": 70
+          },
+          {
+           "mandi": "Pimpalgaon Baswant",
+           "qtl": 20
+          }
+         ],
+         "total_rs": 126934,
+         "gap_rs": 284,
+         "fact_gap": "37"
+        },
+        "track_record": null,
+        "plan_replay": null,
+        "fact_ids": {
+         "qty": "1",
+         "home_none": "8",
+         "total": "29",
+         "cap_cost": "30"
+        },
+        "candidates": [
+         {
+          "mandi": "Shrirampur",
+          "road_km": 87,
+          "expected_price": 1000,
+          "net_per_qtl": 993,
+          "latest_date": "2026-12-11",
+          "latest_lines": [
+           26329
+          ]
+         },
+         {
+          "mandi": "Nashik",
+          "road_km": 56.8,
+          "expected_price": 450,
+          "net_per_qtl": 443,
+          "latest_date": "2026-12-10",
+          "latest_lines": [
+           26236
+          ]
+         },
+         {
+          "mandi": "Pimpalgaon Baswant",
+          "road_km": 28.6,
+          "expected_price": 555,
+          "net_per_qtl": 548,
+          "latest_date": "2026-12-10",
+          "latest_lines": [
+           26237
+          ]
+         },
+         {
+          "mandi": "Rahata",
+          "road_km": 63.1,
+          "expected_price": 875,
+          "net_per_qtl": 868,
+          "latest_date": "2026-12-11",
+          "latest_lines": [
+           26327
+          ]
+         },
+         {
+          "mandi": "Chattrapati Sambhajinagar",
+          "road_km": 133.3,
+          "expected_price": 700,
+          "net_per_qtl": 693,
+          "latest_date": "2026-12-10",
+          "latest_lines": [
+           26224
+          ]
+         },
+         {
+          "mandi": "Sangamner",
+          "road_km": 73.8,
+          "expected_price": 750,
+          "net_per_qtl": 743,
+          "latest_date": "2026-12-11",
+          "latest_lines": [
+           26328
+          ]
+         }
+        ]
+       },
+       "lines_used": [
+        25582,
+        25583,
+        25584,
+        25587,
+        25600,
+        25672,
+        25673,
+        25674,
+        25676,
+        25684,
+        25685,
+        25811,
+        25812,
+        25815,
+        25824,
+        25825,
+        25947,
+        25948,
+        25951,
+        25964,
+        25965,
+        26078,
+        26079,
+        26080,
+        26083,
+        26095,
+        26096,
+        26220,
+        26221,
+        26222,
+        26224,
+        26236,
+        26237,
+        26327,
+        26328,
+        26329
+       ],
+       "reason": null
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 9150,
+      "cached_tokens": 9088,
+      "completion_tokens": 411,
+      "reasoning_tokens": 51
+     },
+     "cost_rs": 0.0257,
+     "latency_ms": 2754
+    }
+   ]
+  }
+ ]
+}

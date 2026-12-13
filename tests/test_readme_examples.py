@@ -56,6 +56,15 @@ def test_q2_plan_and_its_track_record(real):
         f"replayed over {fp_days} days, would have made {rs(-fp_total)} less")
 
 
+def test_q2_with_one_detail_changed_plans_without_home(real):
+    """Decision D8: the README's 'change one detail' line, tomato from Lasalgaon (an onion-only yard)."""
+    e = plan_trucks(real, {"commodity": "Tomato", "origin": "Lasalgaon", "quantity_qtl": 160, "truck_capacity_qtl": 70,
+                           "max_trucks_per_mandi": 1, "max_km": 150})
+    a = e["answer"]
+    has(f"({', '.join(t['mandi'] for t in a['trucks'])}, {rs(a['plan_total_rs'])} in all)")
+    assert a["gain_rs"] is None and a["no_home_price"].startswith("Lasalgaon reports no Tomato")
+
+
 def test_q3_the_data_cannot_answer(real):
     info = dataset_info(real, {})["answer"]
     assert any("arrival" in str(m).lower() for m in info["not_in_data"])

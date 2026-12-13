@@ -4541,10 +4541,16 @@
    "estimator": "latest",
    "as_of": "2026-11-20"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Lasalgaon(Vinchur)",
+   "price-drop margin, Lasalgaon(Vinchur)",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -4615,10 +4621,16 @@
    "estimator": "median",
    "as_of": "2026-11-20"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Lasalgaon",
+   "price-drop margin, Lasalgaon",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -4692,10 +4704,17 @@
    "estimator": "latest",
    "as_of": "2026-11-20"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Lasalgaon(Vinchur)",
+   "price-drop margin, Lasalgaon(Vinchur)",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -4771,10 +4790,17 @@
    "estimator": "median",
    "as_of": "2026-11-20"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Lasalgaon",
+   "price-drop margin, Lasalgaon",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -4853,10 +4879,15 @@
    "estimator": "latest",
    "as_of": "2026-11-20"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Lasalgaon(Vinchur)",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -4933,10 +4964,15 @@
    "estimator": "median",
    "as_of": "2026-11-20"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Lasalgaon",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -5021,10 +5057,19 @@
    "estimator": "latest",
    "as_of": "2026-11-20"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Lasalgaon(Vinchur)",
+   "gap to next best, Lasalgaon",
+   "gap to next best, Manmad",
+   "price-drop margin, Manmad",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -5113,10 +5158,19 @@
    "estimator": "median",
    "as_of": "2026-11-20"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Lasalgaon",
+   "gap to next best, Pimpalgaon Baswant",
+   "gap to next best, Lasalgaon(Vinchur)",
+   "price-drop margin, Lasalgaon(Vinchur)",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -5202,10 +5256,15 @@
    "estimator": "latest",
    "as_of": "2026-11-20"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Lasalgaon(Vinchur)",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -5286,10 +5345,15 @@
    "estimator": "median",
    "as_of": "2026-11-20"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Lasalgaon",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -5379,10 +5443,20 @@
    "estimator": "latest",
    "as_of": "2026-11-20"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Lasalgaon(Vinchur)",
+   "gap to next best, Lasalgaon",
+   "gap to next best, Manmad",
+   "gap to next best, Umrane",
+   "price-drop margin, Umrane",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -5475,10 +5549,20 @@
    "estimator": "median",
    "as_of": "2026-11-20"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Lasalgaon",
+   "gap to next best, Lasalgaon(Vinchur)",
+   "gap to next best, Pimpalgaon Baswant",
+   "gap to next best, Manmad",
+   "price-drop margin, Manmad",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -5553,10 +5637,16 @@
    "estimator": "latest",
    "as_of": "2026-11-20"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Lasalgaon(Vinchur)",
+   "price-drop margin, Lasalgaon(Vinchur)",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -5624,10 +5714,16 @@
    "estimator": "median",
    "as_of": "2026-11-20"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Lasalgaon",
+   "price-drop margin, Lasalgaon",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -5698,10 +5794,17 @@
    "estimator": "latest",
    "as_of": "2026-11-20"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Lasalgaon(Vinchur)",
+   "price-drop margin, Lasalgaon(Vinchur)",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -5774,10 +5877,17 @@
    "estimator": "median",
    "as_of": "2026-11-20"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Lasalgaon",
+   "price-drop margin, Lasalgaon",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -5847,10 +5957,15 @@
    "estimator": "latest",
    "as_of": "2026-11-20"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Lasalgaon(Vinchur)",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -5921,10 +6036,15 @@
    "estimator": "median",
    "as_of": "2026-11-20"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Lasalgaon",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -5998,10 +6118,21 @@
    "estimator": "latest",
    "as_of": "2026-11-20"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Lasalgaon(Vinchur)",
+   "price-drop margin, Lasalgaon(Vinchur)",
+   "gap to next best, Lasalgaon",
+   "price-drop margin, Lasalgaon",
+   "gap to next best, Sinner",
+   "price-drop margin, Sinner",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -6075,10 +6206,19 @@
    "estimator": "median",
    "as_of": "2026-11-20"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Lasalgaon",
+   "gap to next best, Pimpalgaon Baswant",
+   "gap to next best, Lasalgaon(Vinchur)",
+   "price-drop margin, Lasalgaon(Vinchur)",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -6153,10 +6293,15 @@
    "estimator": "latest",
    "as_of": "2026-11-20"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Lasalgaon(Vinchur)",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -6229,10 +6374,15 @@
    "estimator": "median",
    "as_of": "2026-11-20"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Lasalgaon",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -6308,10 +6458,22 @@
    "estimator": "latest",
    "as_of": "2026-11-20"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Lasalgaon(Vinchur)",
+   "price-drop margin, Lasalgaon(Vinchur)",
+   "gap to next best, Lasalgaon",
+   "price-drop margin, Lasalgaon",
+   "gap to next best, Sinner",
+   "gap to next best, Pimpalgaon Baswant",
+   "price-drop margin, Pimpalgaon Baswant",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -6385,10 +6547,20 @@
    "estimator": "median",
    "as_of": "2026-11-20"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Lasalgaon",
+   "gap to next best, Pimpalgaon Baswant",
+   "gap to next best, Lasalgaon(Vinchur)",
+   "gap to next best, Sinner",
+   "price-drop margin, Sinner",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -11218,10 +11390,16 @@
    "variety": "Red",
    "estimator": "latest"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Nashik",
+   "price-drop margin, Nashik",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -11235,10 +11413,16 @@
    "estimator": "latest",
    "as_of": "2026-11-20"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Lasalgaon",
+   "price-drop margin, Lasalgaon",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -11280,10 +11464,16 @@
    "variety": "Red",
    "estimator": "median"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Nashik",
+   "price-drop margin, Nashik",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -11297,10 +11487,16 @@
    "estimator": "median",
    "as_of": "2026-11-20"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Lasalgaon",
+   "price-drop margin, Lasalgaon",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -11343,10 +11539,17 @@
    "max_trucks_per_mandi": 1,
    "estimator": "latest"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Nashik",
+   "price-drop margin, Nashik",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -11361,10 +11564,17 @@
    "estimator": "latest",
    "as_of": "2026-11-20"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Lasalgaon",
+   "price-drop margin, Lasalgaon",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -11409,10 +11619,17 @@
    "max_trucks_per_mandi": 1,
    "estimator": "median"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Nashik",
+   "price-drop margin, Nashik",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -11427,10 +11644,17 @@
    "estimator": "median",
    "as_of": "2026-11-20"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Lasalgaon",
+   "price-drop margin, Lasalgaon",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -11474,10 +11698,18 @@
    "variety": "Red",
    "estimator": "latest"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Nashik",
+   "price-drop margin, Nashik",
+   "gap to next best, Devala",
+   "price-drop margin, Devala",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -11491,10 +11723,15 @@
    "estimator": "latest",
    "as_of": "2026-11-20"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Lasalgaon",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -11539,10 +11776,15 @@
    "variety": "Red",
    "estimator": "median"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Nashik",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -11556,10 +11798,15 @@
    "estimator": "median",
    "as_of": "2026-11-20"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Lasalgaon",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -11605,10 +11852,21 @@
    "max_trucks_per_mandi": 1,
    "estimator": "latest"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Nashik",
+   "price-drop margin, Nashik",
+   "gap to next best, Pimpalgaon Baswant",
+   "price-drop margin, Pimpalgaon Baswant",
+   "gap to next best, Devala",
+   "price-drop margin, Devala",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -11623,10 +11881,21 @@
    "estimator": "latest",
    "as_of": "2026-11-20"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Lasalgaon",
+   "price-drop margin, Lasalgaon",
+   "gap to next best, Lasalgaon(Vinchur)",
+   "price-drop margin, Lasalgaon(Vinchur)",
+   "gap to next best, Devala",
+   "price-drop margin, Devala",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -11672,10 +11941,20 @@
    "max_trucks_per_mandi": 1,
    "estimator": "median"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Nashik",
+   "price-drop margin, Nashik",
+   "gap to next best, Lasalgaon",
+   "gap to next best, Pimpalgaon Baswant",
+   "price-drop margin, Pimpalgaon Baswant",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -11690,10 +11969,19 @@
    "estimator": "median",
    "as_of": "2026-11-20"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Lasalgaon",
+   "gap to next best, Pimpalgaon Baswant",
+   "gap to next best, Lasalgaon(Vinchur)",
+   "price-drop margin, Lasalgaon(Vinchur)",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -11738,10 +12026,18 @@
    "variety": "Red",
    "estimator": "latest"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Nashik",
+   "price-drop margin, Nashik",
+   "gap to next best, Devala",
+   "price-drop margin, Devala",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -11755,10 +12051,15 @@
    "estimator": "latest",
    "as_of": "2026-11-20"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Lasalgaon",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -11805,10 +12106,15 @@
    "variety": "Red",
    "estimator": "median"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Nashik",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -11822,10 +12128,15 @@
    "estimator": "median",
    "as_of": "2026-11-20"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Lasalgaon",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -11873,10 +12184,22 @@
    "max_trucks_per_mandi": 1,
    "estimator": "latest"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Nashik",
+   "price-drop margin, Nashik",
+   "gap to next best, Pimpalgaon Baswant",
+   "gap to next best, Sinner",
+   "price-drop margin, Sinner",
+   "gap to next best, Devala",
+   "price-drop margin, Devala",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -11891,10 +12214,22 @@
    "estimator": "latest",
    "as_of": "2026-11-20"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Lasalgaon",
+   "gap to next best, Lasalgaon(Vinchur)",
+   "price-drop margin, Lasalgaon(Vinchur)",
+   "gap to next best, Manmad",
+   "price-drop margin, Manmad",
+   "gap to next best, Devala",
+   "price-drop margin, Devala",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -11940,10 +12275,23 @@
    "max_trucks_per_mandi": 1,
    "estimator": "median"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Nashik",
+   "price-drop margin, Nashik",
+   "gap to next best, Lasalgaon",
+   "price-drop margin, Lasalgaon",
+   "gap to next best, Dhule",
+   "price-drop margin, Dhule",
+   "gap to next best, Pimpalgaon Baswant",
+   "price-drop margin, Pimpalgaon Baswant",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -11958,10 +12306,23 @@
    "estimator": "median",
    "as_of": "2026-11-20"
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Lasalgaon",
+   "price-drop margin, Lasalgaon",
+   "gap to next best, Pimpalgaon Baswant",
+   "price-drop margin, Pimpalgaon Baswant",
+   "gap to next best, Lasalgaon(Vinchur)",
+   "price-drop margin, Lasalgaon(Vinchur)",
+   "gap to next best, Umrane",
+   "price-drop margin, Umrane",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -15435,10 +15796,16 @@
    "strict_variety": true,
    "max_trucks_per_mandi": 2
   },
-  "answered": false,
+  "answered": true,
   "status": "agree",
   "checked": [
-   "answers at all"
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Sinner",
+   "runner-up gap"
   ],
   "differences": []
  },
@@ -15514,6 +15881,1987 @@
    "quantity_qtl": 250,
    "variety": "Red",
    "strict_variety": true,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Sinner",
+   "gap to next best, Devala",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Tomato",
+   "origin": "Lasalgaon",
+   "quantity_qtl": 70
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Shrirampur",
+   "price-drop margin, Shrirampur",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Tomato",
+   "origin": "Lasalgaon",
+   "quantity_qtl": 70,
+   "max_trucks_per_mandi": 1
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Shrirampur",
+   "price-drop margin, Shrirampur",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Tomato",
+   "origin": "Lasalgaon",
+   "quantity_qtl": 70,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Shrirampur",
+   "price-drop margin, Shrirampur",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Tomato",
+   "origin": "Lasalgaon",
+   "quantity_qtl": 160
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Shrirampur",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Tomato",
+   "origin": "Lasalgaon",
+   "quantity_qtl": 160,
+   "max_trucks_per_mandi": 1
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Shrirampur",
+   "price-drop margin, Shrirampur",
+   "gap to next best, Rahata",
+   "gap to next best, Sangamner",
+   "price-drop margin, Sangamner",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Tomato",
+   "origin": "Lasalgaon",
+   "quantity_qtl": 160,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Shrirampur",
+   "gap to next best, Rahata",
+   "price-drop margin, Rahata",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Tomato",
+   "origin": "Lasalgaon",
+   "quantity_qtl": 230
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Shrirampur",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Tomato",
+   "origin": "Lasalgaon",
+   "quantity_qtl": 230,
+   "max_trucks_per_mandi": 1
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Shrirampur",
+   "price-drop margin, Shrirampur",
+   "gap to next best, Rahata",
+   "price-drop margin, Rahata",
+   "gap to next best, Sangamner",
+   "price-drop margin, Sangamner",
+   "gap to next best, Pimpalgaon Baswant",
+   "price-drop margin, Pimpalgaon Baswant",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Tomato",
+   "origin": "Lasalgaon",
+   "quantity_qtl": 230,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Shrirampur",
+   "gap to next best, Rahata",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Potato",
+   "origin": "Lasalgaon",
+   "quantity_qtl": 70
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Shrirampur",
+   "price-drop margin, Shrirampur",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Potato",
+   "origin": "Lasalgaon",
+   "quantity_qtl": 70,
+   "max_trucks_per_mandi": 1
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Shrirampur",
+   "price-drop margin, Shrirampur",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Potato",
+   "origin": "Lasalgaon",
+   "quantity_qtl": 70,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Shrirampur",
+   "price-drop margin, Shrirampur",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Potato",
+   "origin": "Lasalgaon",
+   "quantity_qtl": 160
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Shrirampur",
+   "price-drop margin, Shrirampur",
+   "gap to next best, Nashik",
+   "price-drop margin, Nashik",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Potato",
+   "origin": "Lasalgaon",
+   "quantity_qtl": 160,
+   "max_trucks_per_mandi": 1
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Shrirampur",
+   "price-drop margin, Shrirampur",
+   "gap to next best, Nashik",
+   "gap to next best, Rahata",
+   "price-drop margin, Rahata",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Potato",
+   "origin": "Lasalgaon",
+   "quantity_qtl": 160,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Shrirampur",
+   "gap to next best, Nashik",
+   "price-drop margin, Nashik",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Potato",
+   "origin": "Lasalgaon",
+   "quantity_qtl": 230
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Shrirampur",
+   "price-drop margin, Shrirampur",
+   "gap to next best, Nashik",
+   "price-drop margin, Nashik",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Potato",
+   "origin": "Lasalgaon",
+   "quantity_qtl": 230,
+   "max_trucks_per_mandi": 1
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Shrirampur",
+   "gap to next best, Nashik",
+   "gap to next best, Junnar(Narayangaon)",
+   "price-drop margin, Junnar(Narayangaon)",
+   "gap to next best, Rahata",
+   "price-drop margin, Rahata",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Potato",
+   "origin": "Lasalgaon",
+   "quantity_qtl": 230,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Shrirampur",
+   "gap to next best, Nashik",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Tomato",
+   "origin": "Yeola",
+   "quantity_qtl": 70
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Shrirampur",
+   "price-drop margin, Shrirampur",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Tomato",
+   "origin": "Yeola",
+   "quantity_qtl": 70,
+   "max_trucks_per_mandi": 1
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Shrirampur",
+   "price-drop margin, Shrirampur",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Tomato",
+   "origin": "Yeola",
+   "quantity_qtl": 70,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Shrirampur",
+   "price-drop margin, Shrirampur",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Tomato",
+   "origin": "Yeola",
+   "quantity_qtl": 160
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Shrirampur",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Tomato",
+   "origin": "Yeola",
+   "quantity_qtl": 160,
+   "max_trucks_per_mandi": 1
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Shrirampur",
+   "gap to next best, Rahata",
+   "gap to next best, Sangamner",
+   "price-drop margin, Sangamner",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Tomato",
+   "origin": "Yeola",
+   "quantity_qtl": 160,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Shrirampur",
+   "gap to next best, Rahata",
+   "price-drop margin, Rahata",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Tomato",
+   "origin": "Yeola",
+   "quantity_qtl": 230
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Shrirampur",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Tomato",
+   "origin": "Yeola",
+   "quantity_qtl": 230,
+   "max_trucks_per_mandi": 1
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Shrirampur",
+   "gap to next best, Rahata",
+   "gap to next best, Sangamner",
+   "gap to next best, Chattrapati Sambhajinagar",
+   "price-drop margin, Chattrapati Sambhajinagar",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Tomato",
+   "origin": "Yeola",
+   "quantity_qtl": 230,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Shrirampur",
+   "gap to next best, Rahata",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Potato",
+   "origin": "Yeola",
+   "quantity_qtl": 70
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Shrirampur",
+   "price-drop margin, Shrirampur",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Potato",
+   "origin": "Yeola",
+   "quantity_qtl": 70,
+   "max_trucks_per_mandi": 1
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Shrirampur",
+   "price-drop margin, Shrirampur",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Potato",
+   "origin": "Yeola",
+   "quantity_qtl": 70,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Shrirampur",
+   "price-drop margin, Shrirampur",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Potato",
+   "origin": "Yeola",
+   "quantity_qtl": 160
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Shrirampur",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Potato",
+   "origin": "Yeola",
+   "quantity_qtl": 160,
+   "max_trucks_per_mandi": 1
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Shrirampur",
+   "gap to next best, Nashik",
+   "gap to next best, Rahata",
+   "price-drop margin, Rahata",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Potato",
+   "origin": "Yeola",
+   "quantity_qtl": 160,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Shrirampur",
+   "gap to next best, Nashik",
+   "price-drop margin, Nashik",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Potato",
+   "origin": "Yeola",
+   "quantity_qtl": 230
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Shrirampur",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Potato",
+   "origin": "Yeola",
+   "quantity_qtl": 230,
+   "max_trucks_per_mandi": 1
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Potato",
+   "origin": "Yeola",
+   "quantity_qtl": 230,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Shrirampur",
+   "gap to next best, Nashik",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Tomato",
+   "origin": "Lasalgaon(Vinchur)",
+   "quantity_qtl": 70
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Shrirampur",
+   "price-drop margin, Shrirampur",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Tomato",
+   "origin": "Lasalgaon(Vinchur)",
+   "quantity_qtl": 70,
+   "max_trucks_per_mandi": 1
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Shrirampur",
+   "price-drop margin, Shrirampur",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Tomato",
+   "origin": "Lasalgaon(Vinchur)",
+   "quantity_qtl": 70,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Shrirampur",
+   "price-drop margin, Shrirampur",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Tomato",
+   "origin": "Lasalgaon(Vinchur)",
+   "quantity_qtl": 160
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Shrirampur",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Tomato",
+   "origin": "Lasalgaon(Vinchur)",
+   "quantity_qtl": 160,
+   "max_trucks_per_mandi": 1
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Shrirampur",
+   "gap to next best, Rahata",
+   "gap to next best, Sangamner",
+   "price-drop margin, Sangamner",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Tomato",
+   "origin": "Lasalgaon(Vinchur)",
+   "quantity_qtl": 160,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Shrirampur",
+   "gap to next best, Rahata",
+   "price-drop margin, Rahata",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Tomato",
+   "origin": "Lasalgaon(Vinchur)",
+   "quantity_qtl": 230
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Shrirampur",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Tomato",
+   "origin": "Lasalgaon(Vinchur)",
+   "quantity_qtl": 230,
+   "max_trucks_per_mandi": 1
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Shrirampur",
+   "price-drop margin, Shrirampur",
+   "gap to next best, Rahata",
+   "price-drop margin, Rahata",
+   "gap to next best, Sangamner",
+   "price-drop margin, Sangamner",
+   "gap to next best, Pimpalgaon Baswant",
+   "price-drop margin, Pimpalgaon Baswant",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Tomato",
+   "origin": "Lasalgaon(Vinchur)",
+   "quantity_qtl": 230,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Shrirampur",
+   "gap to next best, Rahata",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Potato",
+   "origin": "Lasalgaon(Vinchur)",
+   "quantity_qtl": 70
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Shrirampur",
+   "price-drop margin, Shrirampur",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Potato",
+   "origin": "Lasalgaon(Vinchur)",
+   "quantity_qtl": 70,
+   "max_trucks_per_mandi": 1
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Shrirampur",
+   "price-drop margin, Shrirampur",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Potato",
+   "origin": "Lasalgaon(Vinchur)",
+   "quantity_qtl": 70,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Shrirampur",
+   "price-drop margin, Shrirampur",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Potato",
+   "origin": "Lasalgaon(Vinchur)",
+   "quantity_qtl": 160
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Shrirampur",
+   "price-drop margin, Shrirampur",
+   "gap to next best, Nashik",
+   "price-drop margin, Nashik",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Potato",
+   "origin": "Lasalgaon(Vinchur)",
+   "quantity_qtl": 160,
+   "max_trucks_per_mandi": 1
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Shrirampur",
+   "gap to next best, Nashik",
+   "gap to next best, Rahata",
+   "price-drop margin, Rahata",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Potato",
+   "origin": "Lasalgaon(Vinchur)",
+   "quantity_qtl": 160,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Shrirampur",
+   "gap to next best, Nashik",
+   "price-drop margin, Nashik",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Potato",
+   "origin": "Lasalgaon(Vinchur)",
+   "quantity_qtl": 230
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Shrirampur",
+   "price-drop margin, Shrirampur",
+   "gap to next best, Nashik",
+   "price-drop margin, Nashik",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Potato",
+   "origin": "Lasalgaon(Vinchur)",
+   "quantity_qtl": 230,
+   "max_trucks_per_mandi": 1
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Shrirampur",
+   "price-drop margin, Shrirampur",
+   "gap to next best, Nashik",
+   "gap to next best, Manchar",
+   "price-drop margin, Manchar",
+   "gap to next best, Rahata",
+   "price-drop margin, Rahata",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Potato",
+   "origin": "Lasalgaon(Vinchur)",
+   "quantity_qtl": 230,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Shrirampur",
+   "gap to next best, Nashik",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Tomato",
+   "origin": "Satana",
+   "quantity_qtl": 70
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Rahata",
+   "price-drop margin, Rahata",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Tomato",
+   "origin": "Satana",
+   "quantity_qtl": 70,
+   "max_trucks_per_mandi": 1
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Rahata",
+   "price-drop margin, Rahata",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Tomato",
+   "origin": "Satana",
+   "quantity_qtl": 70,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Rahata",
+   "price-drop margin, Rahata",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Tomato",
+   "origin": "Satana",
+   "quantity_qtl": 160
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Rahata",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Tomato",
+   "origin": "Satana",
+   "quantity_qtl": 160,
+   "max_trucks_per_mandi": 1
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Tomato",
+   "origin": "Satana",
+   "quantity_qtl": 160,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Rahata",
+   "gap to next best, Pimpalgaon Baswant",
+   "price-drop margin, Pimpalgaon Baswant",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Tomato",
+   "origin": "Satana",
+   "quantity_qtl": 230
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Rahata",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Tomato",
+   "origin": "Satana",
+   "quantity_qtl": 230,
+   "max_trucks_per_mandi": 1
+  },
+  "answered": false,
+  "status": "agree",
+  "checked": [
+   "answers at all"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Tomato",
+   "origin": "Satana",
+   "quantity_qtl": 230,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Rahata",
+   "gap to next best, Pimpalgaon Baswant",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Potato",
+   "origin": "Satana",
+   "quantity_qtl": 70
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Nashik",
+   "price-drop margin, Nashik",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Potato",
+   "origin": "Satana",
+   "quantity_qtl": 70,
+   "max_trucks_per_mandi": 1
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Nashik",
+   "price-drop margin, Nashik",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Potato",
+   "origin": "Satana",
+   "quantity_qtl": 70,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Nashik",
+   "price-drop margin, Nashik",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Potato",
+   "origin": "Satana",
+   "quantity_qtl": 160
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Nashik",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Potato",
+   "origin": "Satana",
+   "quantity_qtl": 160,
+   "max_trucks_per_mandi": 1
+  },
+  "answered": false,
+  "status": "agree",
+  "checked": [
+   "answers at all"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Potato",
+   "origin": "Satana",
+   "quantity_qtl": 160,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Potato",
+   "origin": "Satana",
+   "quantity_qtl": 230
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "gap to next best, Nashik",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Potato",
+   "origin": "Satana",
+   "quantity_qtl": 230,
+   "max_trucks_per_mandi": 1
+  },
+  "answered": false,
+  "status": "agree",
+  "checked": [
+   "answers at all"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Potato",
+   "origin": "Satana",
+   "quantity_qtl": 230,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Onion",
+   "origin": "Lasalgaon",
+   "quantity_qtl": 160,
+   "variety": "Red",
+   "as_of": "2026-11-11",
+   "min_reporting_days": 1,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Umrane",
+   "gap to next best, Pimpalgaon Baswant",
+   "price-drop margin, Pimpalgaon Baswant",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Onion",
+   "origin": "Lasalgaon",
+   "quantity_qtl": 160,
+   "variety": "Red",
+   "as_of": "2026-11-11",
+   "min_reporting_days": 2,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Onion",
+   "origin": "Lasalgaon",
+   "quantity_qtl": 160,
+   "variety": "Red",
+   "as_of": "2026-11-11",
+   "min_reporting_days": 4,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": false,
+  "status": "agree",
+  "checked": [
+   "answers at all"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Onion",
+   "origin": "Lasalgaon",
+   "quantity_qtl": 160,
+   "variety": "Red",
+   "as_of": "2026-11-12",
+   "min_reporting_days": 1,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Pimpalgaon Baswant",
+   "gap to next best, Lasalgaon(Vinchur)",
+   "price-drop margin, Lasalgaon(Vinchur)",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Onion",
+   "origin": "Lasalgaon",
+   "quantity_qtl": 160,
+   "variety": "Red",
+   "as_of": "2026-11-12",
+   "min_reporting_days": 2,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": false,
+  "status": "agree",
+  "checked": [
+   "answers at all"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Onion",
+   "origin": "Lasalgaon",
+   "quantity_qtl": 160,
+   "variety": "Red",
+   "as_of": "2026-11-12",
+   "min_reporting_days": 4,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": false,
+  "status": "agree",
+  "checked": [
+   "answers at all"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Onion",
+   "origin": "Pimpalgaon Baswant",
+   "quantity_qtl": 160,
+   "variety": "Red",
+   "as_of": "2026-11-11",
+   "min_reporting_days": 1,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Umrane",
+   "price-drop margin, Umrane",
+   "gap to next best, Pimpalgaon Baswant",
+   "break-even, Umrane",
+   "matched wins, Umrane",
+   "break-even, Umrane",
+   "matched wins, Umrane",
+   "runner-up gap",
+   "track record (one truck) day counts",
+   "track record mean gain",
+   "full-plan replay day counts",
+   "full-plan replay total gain"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Onion",
+   "origin": "Pimpalgaon Baswant",
+   "quantity_qtl": 160,
+   "variety": "Red",
+   "as_of": "2026-11-11",
+   "min_reporting_days": 2,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Pimpalgaon Baswant",
+   "runner-up gap",
+   "track record (one truck) day counts",
+   "track record mean gain",
+   "full-plan replay day counts",
+   "full-plan replay total gain"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Onion",
+   "origin": "Pimpalgaon Baswant",
+   "quantity_qtl": 160,
+   "variety": "Red",
+   "as_of": "2026-11-11",
+   "min_reporting_days": 4,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "track record (one truck) day counts",
+   "track record mean gain",
+   "full-plan replay day counts",
+   "full-plan replay total gain"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Onion",
+   "origin": "Pimpalgaon Baswant",
+   "quantity_qtl": 160,
+   "variety": "Red",
+   "as_of": "2026-11-12",
+   "min_reporting_days": 1,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Pimpalgaon Baswant",
+   "runner-up gap",
+   "track record (one truck) day counts",
+   "track record mean gain",
+   "full-plan replay day counts",
+   "full-plan replay total gain"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Onion",
+   "origin": "Pimpalgaon Baswant",
+   "quantity_qtl": 160,
+   "variety": "Red",
+   "as_of": "2026-11-12",
+   "min_reporting_days": 2,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "track record (one truck) day counts",
+   "track record mean gain",
+   "full-plan replay day counts",
+   "full-plan replay total gain"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Onion",
+   "origin": "Pimpalgaon Baswant",
+   "quantity_qtl": 160,
+   "variety": "Red",
+   "as_of": "2026-11-12",
+   "min_reporting_days": 4,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "track record (one truck) day counts",
+   "track record mean gain",
+   "full-plan replay day counts",
+   "full-plan replay total gain"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Onion",
+   "origin": "Yeola",
+   "quantity_qtl": 160,
+   "variety": "Red",
+   "as_of": "2026-11-11",
+   "min_reporting_days": 1,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Umrane",
+   "gap to next best, Pimpalgaon Baswant",
+   "price-drop margin, Pimpalgaon Baswant",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Onion",
+   "origin": "Yeola",
+   "quantity_qtl": 160,
+   "variety": "Red",
+   "as_of": "2026-11-11",
+   "min_reporting_days": 2,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Onion",
+   "origin": "Yeola",
+   "quantity_qtl": 160,
+   "variety": "Red",
+   "as_of": "2026-11-11",
+   "min_reporting_days": 4,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": false,
+  "status": "agree",
+  "checked": [
+   "answers at all"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Onion",
+   "origin": "Yeola",
+   "quantity_qtl": 160,
+   "variety": "Red",
+   "as_of": "2026-11-12",
+   "min_reporting_days": 1,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": true,
+  "status": "agree",
+  "checked": [
+   "plan",
+   "plan_total_rs",
+   "home_total_rs",
+   "gain_rs",
+   "cap_cost_rs",
+   "gap to next best, Pimpalgaon Baswant",
+   "gap to next best, Lasalgaon(Vinchur)",
+   "price-drop margin, Lasalgaon(Vinchur)",
+   "runner-up gap"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Onion",
+   "origin": "Yeola",
+   "quantity_qtl": 160,
+   "variety": "Red",
+   "as_of": "2026-11-12",
+   "min_reporting_days": 2,
+   "max_trucks_per_mandi": 2
+  },
+  "answered": false,
+  "status": "agree",
+  "checked": [
+   "answers at all"
+  ],
+  "differences": []
+ },
+ {
+  "tool": "plan_trucks",
+  "args": {
+   "commodity": "Onion",
+   "origin": "Yeola",
+   "quantity_qtl": 160,
+   "variety": "Red",
+   "as_of": "2026-11-12",
+   "min_reporting_days": 4,
    "max_trucks_per_mandi": 2
   },
   "answered": false,

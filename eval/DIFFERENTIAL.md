@@ -1,15 +1,15 @@
 # Two implementations, one answer
 
-`scripts/differential.py`, 2026-12-13: 684 questions over the real data, each answered by this server's tools and by `checker/check_answer.py` (written separately from the spec and the CSVs, pandas, no DuckDB), from the same resolved inputs. Every headline number compared.
+`scripts/differential.py`, 2026-12-13: 774 questions over the real data, each answered by this server's tools and by `checker/check_answer.py` (written separately from the spec and the CSVs, pandas, no DuckDB), from the same resolved inputs. Every headline number compared.
 
 | tool | questions | answered | agree | disagree | errors | comparisons |
 | --- | --- | --- | --- | --- | --- | --- |
-| plan_trucks | 522 | 436 | 522 | 0 | 0 | 7082 |
+| plan_trucks | 612 | 567 | 612 | 0 | 0 | 8140 |
 | check_trip_quote | 108 | 102 | 108 | 0 | 0 | 660 |
 | compare_prices | 36 | 36 | 33 | 3 | 0 | 72 |
 | get_prices | 18 | 13 | 18 | 0 | 0 | 18 |
 
-Run time 244 s.
+Run time 238 s.
 
 ## What the comparison found (13 Dec 2026, first run: 549 of 684 agreed)
 

@@ -1,6 +1,6 @@
 {
  "20261213-074258": {
-  "text": "started on 5c14756; the file records the commit at its end. The commits made during the run changed a card label and the startup message, which the model never sees. Later, f3b5391 changed only the comparison tool's answer and card, which none of these 12 questions calls, so this run also stands for f3b5391. The tomato question ran separately. The direction and minus rules added later to the number check (c0853c3) were replayed on these replies: no finding changed. get_prices changed later (0fccd9f) only when the asked variety is absent, which none of these questions asks",
+  "text": "started on 5c14756; the file records the commit at its end. The commits made during the run changed a card label and the startup message, which the model never sees. Later, f3b5391 changed only the comparison tool's answer and card, which none of these 12 questions calls, so this run also stands for f3b5391. The tomato question ran separately. The direction and minus rules added later to the number check (c0853c3) were replayed on these replies: no finding changed. get_prices changed later (0fccd9f) only when the asked variety is absent, which none of these questions asks; D8 (plan without a home price) changes only the path where home has no price, which none of these questions takes",
   "concurrency": 3
  },
  "20261213-075021": {
@@ -8,7 +8,15 @@
   "concurrency": 2
  },
  "20261213-075409": {
-  "text": "later commits (c0853c3 number check, 0fccd9f get_prices) do not touch this question's tool; the number check change was replayed on its replies with no finding changed",
+  "text": "later commits (c0853c3 number check, 0fccd9f get_prices) do not touch this question's tool; the number check change was replayed on its replies with no finding changed; D8 (plan without a home price) changes only the path where home has no price, which none of these questions takes",
+  "concurrency": 2
+ },
+ "20261213-113400": {
+  "text": "D8 branch (48e1ae9): README question 2 with tomato instead of red onion; Lasalgaon trades no tomato, so the plan has no home row. The judge then could not expect an absent gain (expected None read as a mismatch); fixed in score.py and rescored, replies unchanged",
+  "concurrency": 2
+ },
+ "20261213-084750": {
+  "text": "D8 (plan without a home price) changes only the path where home has no price, which none of these questions takes",
   "concurrency": 2
  }
 }

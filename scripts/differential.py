@@ -39,6 +39,14 @@ def cases(s):
                                     "commission_paid_by_seller": True, "truck_capacity_qtl": 100, "max_km": 80}))
         out.append(("plan_trucks", {"commodity": "Onion", "origin": o, "quantity_qtl": q, "variety": "Red",
                                     "strict_variety": True, "max_trucks_per_mandi": 2}))
+    # decision D8: an origin with no price (it never trades the produce, or its yard was shut for Diwali)
+    for o, c, q, cap in itertools.product(["Lasalgaon", "Yeola", "Lasalgaon(Vinchur)", "Satana"], ["Tomato", "Potato"],
+                                          [70, 160, 230], [None, 1, 2]):
+        out.append(("plan_trucks", {"commodity": c, "origin": o, "quantity_qtl": q, "max_trucks_per_mandi": cap}))
+    for o, as_of, md in itertools.product(["Lasalgaon", "Pimpalgaon Baswant", "Yeola"], ["2026-11-11", "2026-11-12"],
+                                          [1, 2, 4]):
+        out.append(("plan_trucks", {"commodity": "Onion", "origin": o, "quantity_qtl": 160, "variety": "Red",
+                                    "as_of": as_of, "min_reporting_days": md, "max_trucks_per_mandi": 2}))
     pairs = [("Lasalgaon(Vinchur)", "Lasalgaon"), ("Lasalgaon", "Nashik"), ("Lasalgaon", "Sinner"),
              ("Yeola", "Lasalgaon"), ("Lasalgaon(Niphad)", "Pimpalgaon Baswant"), ("Chandwad", "Lasalgaon")]
     for (o, d), quote, (f, t), k in itertools.product(pairs, [500, 1400, 4000], [("2026-12-05", "2026-12-11"),
