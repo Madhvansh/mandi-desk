@@ -27,7 +27,7 @@ Without Docker (Python 3.11+): `pip install -e ".[test]"`, then `python -m mandi
 python -m pytest                                     # or: docker compose run --rm chat python -m pytest
 ```
 
-The 513 tests need no key and no network. `tests/test_rule.py` checks the truck rule on a small input you can check by hand. `tests/test_tools.py` checks each tool's answer against known rows of the CSV. `tests/test_readme_examples.py` recomputes every figure in the examples below from the tools. `tests/test_brief_law.py` checks brief sentences mechanically: the chat service names no tool, never touches the data, and sends every tool result back to the model.
+The 514 tests need no key and no network. `tests/test_rule.py` checks the truck rule on a small input you can check by hand. `tests/test_tools.py` checks each tool's answer against known rows of the CSV. `tests/test_readme_examples.py` recomputes every figure in the examples below from the tools. `tests/test_brief_law.py` checks brief sentences mechanically: the chat service names no tool, never touches the data, and sends every tool result back to the model.
 
 ## Three questions to try
 
@@ -56,7 +56,7 @@ The plan:
 - **Scope:** the tool compares every mandi within 150 km that reported on at least 4 of those 7 days (21 here, each summarized from its own reports), and explains each one it left out.
 - **Is the rule any good?** Beside the plan, the tool replays the same rule on the last 60 days, using only prices known the day before. For one full truck from Lasalgaon, it went out on 13 of 34 decision days and beat home by more than ₹10 a quintal on 6; averaged over the 31 days with a result (a day at home counts as zero), it made ₹3.39 a quintal less than selling at home. The whole plan, replayed over 32 days, would have made ₹2,16,918 less. The page draws each replayed day as a coloured cell.
 - **Change the origin:** ask the same from Yeola. The trucks go to Nashik, Sinner and Kopargaon (₹36,484 more than selling at Yeola), and there the rule has paid: replayed over 13 days, the plan would have made ₹3,16,712 more.
-- **Change the produce:** ask the same for tomato. Lasalgaon trades no tomato, so selling there is not an option: every truck goes out (Shrirampur, Rahata, Sangamner, ₹1,27,218 in all), and the reply says there is no gain over home to report.
+- **Change the produce:** ask the same for tomato. This data has no tomato price for Lasalgaon, so selling there cannot be priced: every truck goes out (Shrirampur, Rahata, Sangamner, ₹1,27,218 in all), and the reply says there is no gain over home to report.
 
 **3. A question the data can't answer.** *How many quintals of onion arrived at Lasalgaon yesterday?*
 The data holds prices, not arrival quantities. The app checks what the data covers, says so, and offers that day's prices instead.

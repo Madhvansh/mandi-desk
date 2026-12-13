@@ -101,3 +101,30 @@ def test_a_yard_left_out_says_what_it_did_report_under_another_label(real):
                                          "Local on 6 days, a separate price series (name that variety to plan with it)")
     assert why["Lasalgaon(Vinchur)"] == "reported on 0 of 7 days, needs 4"      # no tomato there under any label
     assert e["answer"]["plan_total_rs"] == 127218                               # wording only: the plan is the same
+
+
+def test_with_no_variety_named_the_plan_reads_the_label_of_the_managers_own_yard(real):
+    """Found by an outside review on 13 Dec, 15:58. Tomato at Mumbai, no variety named: the default was the label
+    most reported in reach (Local, 31 yard-days against 14). Mumbai reported only Other, so the plan found no home
+    price and sent the load 133.5 km to Pune(Pimpri) for ₹15,180, when Mumbai's own price gave ₹26,860 at home.
+    A label the home yard does not use is not a missing home price: the lot sells at home under the yard's label."""
+    from mandi_desk import numbers
+    ask = {"commodity": "Tomato", "origin": "Mumbai", "quantity_qtl": 20, "max_km": 150}
+    e = plan_trucks(real, ask)
+    a = e["answer"]
+    assert [(t["qtl"], t["mandi"]) for t in a["trucks"]] == [(20, "Mumbai")]
+    assert a["plan_total_rs"] == a["home_total_rs"] == 20 * (1350 - 7) == 26860 and a["gain_rs"] == 0
+    note = e["facts"][-1]
+    assert note["unit"] == "text" and note["value"] == a["variety_note"] and note["id"] == str(len(e["facts"]))
+    assert "Mumbai itself reported Tomato as Other on 6 of the 7 days" in note["value"]
+    assert "never as Local" in note["value"] and "(31 yard-days against 14)" in note["value"]
+    assert server.model_view("plan_trucks", e)["answer"]["variety_note"] == note["value"]      # the model is told
+    facts = {"A" + f["id"]: f for f in e["facts"]}
+    said = (f"I read your tomatoes as Other, the label Mumbai itself reported on 6 of the 7 days; Local is more "
+            f"common nearby, 31 yard-days against 14 [A{note['id']}].")
+    assert numbers.check(said, facts, {20.0, 150.0}).clean                                       # and can say it
+
+    named = plan_trucks(real, {**ask, "variety": "Local"})["answer"]                             # a named label is kept
+    assert [(t["qtl"], t["mandi"]) for t in named["trucks"]] == [(20, "Pune(Pimpri)")]
+    assert named["plan_total_rs"] == 15180 and named["gain_rs"] is None and "variety_note" not in named
+    assert "variety_note" not in plan_trucks(real, TOMATO)["answer"]                             # no tomato at home: as before

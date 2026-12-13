@@ -10,7 +10,7 @@ The user is the market manager of a farmer producer organisation near Lasalgaon.
 
 ## 2. One other choice: the tool applies the rule, the model never does the sums
 
-- **What I chose:** the model picks the tool and writes the reply. The tool solves the truck plan exactly and returns each number as a fact with an id. The model cites the id beside every figure, and the chat service checks each figure against its fact before showing the reply. A figure that does not match is marked red.
+- **What I chose:** the model picks the tool and writes the reply. The tool solves the truck plan exactly and returns each number as a fact with an id. I ask the model to cite the id beside each figure. The chat service checks every figure in the reply, cited or not, against the tool's facts before showing it, and marks red any figure the facts do not support.
 - **What led me to it:** the rule is the manager's own. A truck carries a fixed load, and they send at most one truck to a mandi so that one bad auction cannot take the whole lot (the brief's "use each artist only once"). Filling the best mandis first gets it wrong: on my small test input that earns ₹14,020 and the best plan ₹14,520 (`tests/test_solver.py`, checked against brute force). In early runs the model also counted days by itself and got them wrong.
 - **Trade-off:** the plan handles equal full loads plus one part load, not mixed truck sizes. A sum the model adds up itself is marked even when it is right.
 
